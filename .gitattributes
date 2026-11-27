@@ -1,0 +1,19 @@
+# Normalise line endings so a clone on Linux and a checkout on Windows
+# produce byte-identical files. Without this, every Windows edit shows up as
+# a whole-file diff on GitHub.
+* text=auto eol=lf
+
+*.py     text eol=lf
+*.md     text eol=lf
+*.json   text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.txt    text eol=lf
+*.ps1    text eol=crlf
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
+
+# Binary-ish assets should never be touched.
+*.png    binary
+*.jpg    binary
+*.ico    binary
