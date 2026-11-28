@@ -10,7 +10,7 @@ industrial condition monitoring: never label a fault without spectral evidence.
 
 from __future__ import annotations
 
-from . import dsp, features
+from . import deconv, dsp, features, kurtogram
 from .bearing import BearingGeometry, fault_frequencies
 
 # Amplitude ratio (peak / local median) required before a peak counts as evidence.
@@ -52,6 +52,12 @@ def _evaluate_candidate(freqs, amps, f0, harmonics_count=2):
                 "actual": round(actual, 2),
                 "ratio": round(ratio, 2),
                 "amplitude": round(amp, 6),
+                # A zero noise floor makes the ratio meaningless rather than
+                # large. Measured across 28 CWRU slices and synthetic signals
+                # from 10 to 80 dB SNR the ratio never exceeds ~160, so this
+                # flag is a guard, not a regular path. When it does fire the
+                # report says so instead of printing 1000000.00.
+                "saturated": ratio >= dsp.ZERO_FLOOR_RATIO * 0.5,
             }
         )
         ratios.append(ratio)
@@ -100,14 +106,99 @@ def _harmonic_conflicts(candidates, char_freqs, tol=0.03):
     return conflicts
 
 
+def _cepstrum_evidence(signal, fs, char_freqs, harmonics_count=2, band=(20.0, 500.0)):
+    """Locate the impact repetition rate without using the shaft speed.
+
+    The envelope spectrum needs rpm to know where to look. The cepstrum does
+    not: a knock repeating every T seconds produces one peak at quefrency T,
+    whatever the shaft is doing.
+
+    Two things this deliberately does not do.
+
+    First, it does not report the global cepstral maximum. Every real record has
+    a low-quefrency ridge from the overall shape of its spectrum, and that ridge
+    is always the tallest peak. On CWRU 105_inner the global maximum sits at
+    6 Hz while the actual repetition sits at 162 Hz in seventh place. The
+    standard remedy is liftering: ignore quefrencies that correspond to more
+    than 500 Hz, which is far above any bearing repetition rate.
+
+    Second, it does not pretend the result is fault-specific. Three peaks are
+    reported, and a peak only becomes evidence when it lands near a theoretical
+    frequency. The cepstrum is measurably better at outer-race repetition than
+    at inner-race repetition, because an inner-race defect is modulated by the
+    shaft and slips more between impacts.
+    """
+    env = dsp.envelope(signal)
+    mean = sum(env) / len(env) if env else 0.0
+    centered = [v - mean for v in env]
+    quefrency, amps = dsp.real_cepstrum(centered, fs)
+
+    f_lo, f_hi = band
+    peaks = []
+    for i in range(1, len(amps) - 1):
+        q = quefrency[i]
+        if q <= 0:
+            continue
+        f = 1.0 / q
+        if not (f_lo <= f <= f_hi):
+            continue
+        if amps[i] > amps[i - 1] and amps[i] >= amps[i + 1]:
+            peaks.append((amps[i], f, q))
+    peaks.sort(reverse=True)
+    peaks = peaks[:3]
+
+    matches = []
+    for amp, f, q in peaks:
+        for key in ("1X", "BPFO", "BPFI", "BSF", "FTF"):
+            target = char_freqs.get(key, 0.0)
+            if target <= 0:
+                continue
+            for order in range(1, harmonics_count + 2):
+                cand = target * order
+                if abs(f - cand) / cand <= 0.05:
+                    matches.append(
+                        {
+                            "peak_hz": round(f, 2),
+                            "target": key,
+                            "order": order,
+                            "theoretical_hz": round(cand, 2),
+                            "relative_error": round(abs(f - cand) / cand, 4),
+                        }
+                    )
+                    break
+            else:
+                continue
+            break
+
+    primary = peaks[0] if peaks else (0.0, 0.0, 0.0)
+    return {
+        "repetition_hz": round(primary[1], 2),
+        "period_ms": round(primary[2] * 1000.0, 3),
+        "peak_amplitude": round(primary[0], 6),
+        "search_band_hz": [f_lo, f_hi],
+        "top_peaks": [round(f, 2) for _, f, _ in peaks],
+        "matches": matches,
+    }
+
+
 def diagnose(
     signal,
     fs: float,
     rpm: float,
     geom: BearingGeometry,
     harmonics_count: int = 2,
+    band=None,
+    deconvolve: bool = False,
 ) -> dict:
-    """Run a full diagnosis. Returns a structured report."""
+    """Run a full diagnosis. Returns a structured report.
+
+    `band`:
+        None        envelope of the full record, the original behaviour
+        "auto"      let the kurtogram choose the demodulation band
+        (fc, bw)    use an explicit band in Hz
+    `deconvolve`:
+        run MED before the envelope analysis, to sharpen smeared impacts
+    """
     if not signal:
         raise ValueError("signal is empty")
     if len(signal) < 256:
@@ -116,8 +207,36 @@ def diagnose(
     target_len = dsp.next_pow2(len(signal))
     padded = dsp.pad_to_pow2(signal, target_len)
 
+    working = padded
+    band_info = None
+    deconv_info = None
+
+    if deconvolve:
+        try:
+            _kernel, filtered, history = deconv.med(padded, filt_len=20, max_iter=25)
+            working = filtered
+            deconv_info = {
+                "applied": True,
+                "kurtosis_before": history[0],
+                "kurtosis_after": history[-1],
+                "iterations": len(history) - 1,
+            }
+        except deconv.DeconvolutionError as exc:
+            deconv_info = {"applied": False, "reason": str(exc)}
+
+    if band == "auto":
+        fc, bw, k = kurtogram.select_band(working, fs)
+        working = kurtogram.bandpass_to_band(working, fs, fc, bw)
+        band_info = {
+            "mode": "auto", "fc": round(fc, 2), "bw": round(bw, 2), "kurtosis": round(k, 3)
+        }
+    elif isinstance(band, (tuple, list)) and len(band) == 2:
+        fc, bw = float(band[0]), float(band[1])
+        working = kurtogram.bandpass_to_band(working, fs, fc, bw)
+        band_info = {"mode": "explicit", "fc": round(fc, 2), "bw": round(bw, 2)}
+
     time_features = features.all_features(padded[: len(signal)])
-    freqs, amps = dsp.envelope_spectrum(padded, fs)
+    freqs, amps = dsp.envelope_spectrum(working, fs)
 
     char_freqs = fault_frequencies(geom, rpm)
 
@@ -131,6 +250,7 @@ def diagnose(
     best_score = candidates[best_key]["score"]
 
     conflicts = _harmonic_conflicts(candidates, char_freqs)
+    cepstrum = _cepstrum_evidence(working, fs, char_freqs, harmonics_count)
 
     kurt = time_features.get("kurtosis", 0.0)
 
@@ -169,6 +289,9 @@ def diagnose(
         "features": time_features,
         "characteristic_freqs": char_freqs,
         "evidence": evidence_lines,
+        "cepstrum": cepstrum,
+        "band": band_info,
+        "deconvolution": deconv_info,
         "sampling_rate": fs,
         "rpm": rpm,
         "samples": len(signal),
@@ -205,9 +328,10 @@ def render_report(report: dict) -> str:
     for ev in report["evidence"]:
         lines.append(f"{ev['label']:<6} 得分 {ev['score']:.2f}  [{ev['mark']}]")
         for d in ev["details"]:
+            tail = "（邻域底噪为 0，比值饱和）" if d.get("saturated") else ""
             lines.append(
                 f"    {d['harmonic']}X 目标 {d['target']:.1f} Hz  "
-                f"实测 {d['actual']:.1f} Hz  峰/底噪 {d['ratio']:.2f}"
+                f"实测 {d['actual']:.1f} Hz  峰/底噪 {d['ratio']:.2f}{tail}"
             )
         for c in ev.get("conflicts", []):
             lines.append(
@@ -223,6 +347,41 @@ def render_report(report: dict) -> str:
         f"BSF {cf['BSF']:.2f}   FTF {cf['FTF']:.2f}"
     )
     lines.append("")
+
+    band = report.get("band")
+    deconv = report.get("deconvolution")
+    cep = report.get("cepstrum")
+    if band or deconv or cep:
+        lines.append("-- 预处理与倒谱 --")
+        if deconv and deconv.get("applied"):
+            lines.append(
+                f"MED 解卷积：峭度 {deconv['kurtosis_before']} → {deconv['kurtosis_after']}"
+                f"（{deconv['iterations']} 次迭代）"
+            )
+        elif deconv:
+            lines.append(f"MED 未执行：{deconv.get('reason', '')}")
+        if band:
+            if band["mode"] == "auto":
+                lines.append(
+                    f"峭度图选带：{band['fc']:.0f} Hz ± {band['bw'] / 2:.0f} Hz"
+                    f"（K = {band['kurtosis']}）"
+                )
+            else:
+                lines.append(f"指定频带：{band['fc']:.0f} Hz ± {band['bw'] / 2:.0f} Hz")
+        if cep:
+            lines.append(
+                f"包络倒谱：重复周期 {cep['period_ms']:.2f} ms"
+                f" → {cep['repetition_hz']:.2f} Hz"
+            )
+            if cep["matches"]:
+                m = cep["matches"][0]
+                lines.append(
+                    f"    与 {m['target']} 的 {m['order']} 次谐波差 "
+                    f"{m['relative_error'] * 100:.1f}%"
+                )
+            else:
+                lines.append("    未与任何特征频率对上，可能是其他部件或转速不符")
+        lines.append("")
 
     if report["confidence"] == "low":
         lines.append("注意：证据强度不足，不能据此判定故障。建议延长采样时间或降低噪声后复测。")

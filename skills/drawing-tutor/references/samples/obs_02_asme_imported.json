@@ -1,0 +1,40 @@
+{
+  "standard_system": "ASME",
+  "projection": "third",
+  "views_aligned_length": true,
+  "views_aligned_height": true,
+  "views_aligned_width": true,
+  "visible_edges_dashed": false,
+  "centerlines_missing": false,
+  "intersection_simplified": false,
+  "ribs_hatched": false,
+  "hatch_inconsistent": false,
+  "cutting_arrow_wrong": false,
+  "half_section_wavy": false,
+  "local_section_wavy_bad": false,
+  "hidden_edges_missing": false,
+  "removed_section_position": false,
+  "coincident_section_thick": false,
+  "tolerance_code_mismatch": false,
+  "fit_order_reversed": false,
+  "gdt_frame_order_wrong": false,
+  "datum_not_aligned": false,
+  "gdt_symbols_used": [
+    "position",
+    "symmetry",
+    "circular_runout"
+  ],
+  "dim_text_crossed": false,
+  "radius_prefix_missing": false,
+  "dim_chain_closed": false,
+  "extension_line_no_gap": false,
+  "surface_symbol_direction_wrong": false,
+  "unified_note_position_wrong": false,
+  "surface_roughness_values": [
+    32,
+    63,
+    125
+  ],
+  "general_tolerance_note": "",
+  "units": "inch"
+}

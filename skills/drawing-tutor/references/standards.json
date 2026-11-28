@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "note": "GB / ISO / ASME 三方对照。每条都标注了核实状态：verified 表示在标准发布机构或权威检索页上确认过，system_level 表示属于体系约定、本条不引用具体条款号。凡未核实的一律写 unverified，不猜条款号。",
+  "verified_on": "2026-11-28",
+  "systems": {
+    "GB": {
+      "name": "中国国家标准",
+      "units": "毫米",
+      "projection": "第一角",
+      "source": "std.samr.gov.cn"
+    },
+    "ISO": {
+      "name": "国际标准化组织",
+      "units": "毫米",
+      "projection": "第一角",
+      "source": "ISO 128 / ISO 1101 / ISO 1302"
+    },
+    "ASME": {
+      "name": "美国机械工程师学会",
+      "units": "英寸（也可毫米，需在标题栏注明）",
+      "projection": "第三角",
+      "source": "ASME Y14.3 / Y14.5 / Y14.36"
+    }
+  },
+  "mappings": [
+    {
+      "topic": "几何公差标注",
+      "gb": "GB/T 1182-2018",
+      "iso": "ISO 1101:2017",
+      "relation": "MOD 修改采用",
+      "asme": "ASME Y14.5-2018",
+      "status": "verified",
+      "note": "GB/T 1182-2018 是修改采用，不是等同采用。修改采用意味着存在技术性差异，逐条对照时必须回到标准正文，不能假设一一对应。ASME Y14.5 是独立体系，与 ISO 不存在采标关系。"
+    },
+    {
+      "topic": "表面结构表示法",
+      "gb": "GB/T 131-2006",
+      "iso": "ISO 1302:2002",
+      "relation": "IDT 等同采用",
+      "asme": "ASME Y14.36",
+      "status": "verified",
+      "note": "GB 与 ISO 在条文上等同，符号体系一致。ASME Y14.36 使用另一套符号，且默认粗糙度单位是微英寸。"
+    },
+    {
+      "topic": "极限与配合基础",
+      "gb": "GB/T 1800.1-2020",
+      "iso": "ISO 286-1:2010",
+      "relation": "MOD 修改采用",
+      "asme": "ASME B4.1 / B4.2",
+      "status": "verified",
+      "note": "ASME 的配合体系（RC/H 类）与 ISO 的孔轴公差带（H7/g6）不是同一套编码，不能直接换算。"
+    },
+    {
+      "topic": "极限与配合 公差带表",
+      "gb": "GB/T 1800.2-2020",
+      "iso": "ISO 286-2:2010",
+      "relation": "推定 MOD，未逐条核实",
+      "asme": "ASME B4.1 / B4.2",
+      "status": "unverified",
+      "note": "GB/T 1800.1 与 1800.2 通常同批修订，但本条采标关系未在发布机构页面上确认，使用前需查标准前言。"
+    },
+    {
+      "topic": "视图与图样画法",
+      "gb": "GB/T 4458.1-2002",
+      "iso": "ISO 128 系列（ISO 128-3 等）",
+      "relation": "无直接采标关系",
+      "asme": "ASME Y14.3",
+      "status": "system_level",
+      "note": "GB/T 4458 系列参照 ISO 128 编制，但不是等同采用，章节划分与图例不同。本条不引用具体条款号。"
+    },
+    {
+      "topic": "剖视图与断面图",
+      "gb": "GB/T 4458.6-2002",
+      "iso": "ISO 128 系列中的剖视规定",
+      "relation": "无直接采标关系",
+      "asme": "ASME Y14.3",
+      "status": "system_level",
+      "note": "肋板、轮辐纵向剖切时不画剖面线，是 GB 与 ISO 共有的约定；ASME 的处理方式接近但图例不同。"
+    },
+    {
+      "topic": "尺寸注法",
+      "gb": "GB/T 4458.4-2003",
+      "iso": "ISO 129 系列",
+      "relation": "无直接采标关系",
+      "asme": "ASME Y14.5-2018 第 4 章",
+      "status": "system_level",
+      "note": "本条不引用 ISO 条款号。实际差异集中在单位、小数点写法与尺寸线的终止形式。"
+    }
+  ],
+  "divergences": [
+    {
+      "id": "DIV-01",
+      "topic": "投影法：第一角 vs 第三角",
+      "gb": "第一角",
+      "iso": "第一角",
+      "asme": "第三角",
+      "status": "system_level",
+      "impact": "高",
+      "what_happens": "同一组视图，按第一角读和按第三角读，得到的零件是镜像关系。俯视图放在主视图下方还是上方，是判断依据。",
+      "how_to_check": "看标题栏里的投影符号：圆锥台的小端朝左、两个同心圆在左，是第一角；同心圆在右，是第三角。",
+      "note": "ASME Y14.3 规定第三角为默认。国内教材几乎只讲第一角，这是读进口图纸最先出事的地方。",
+      "detect": {
+        "all": [
+          {
+            "field": "projection",
+            "op": "eq",
+            "value": "third"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DIV-02",
+      "topic": "对称度与同轴度",
+      "gb": "保留，按 GB/T 1182 标注",
+      "iso": "保留，ISO 1101 仍定义",
+      "asme": "ASME Y14.5-2018 已删除",
+      "status": "verified",
+      "impact": "高",
+      "what_happens": "ASME Y14.5-2018 把几何公差从 14 种减为 12 种，删掉了对称度和同轴度，改用位置度或跳动表达。ISO 1101 仍然保留这两个符号。同一个符号在 ASME 图纸上是历史遗留，在 ISO 图纸上是有效要求。",
+      "how_to_check": "先看标题栏的适用标准与版本年份。Y14.5-2009 及更早的图纸上，对称度与同轴度仍然有效。",
+      "note": "这条差异在跨国项目里会直接改变验收准则：ISO 下检的是中点，ASME 下改检位置或跳动，两者判定结果可能不同。",
+      "detect": {
+        "all": [
+          {
+            "field": "gdt_symbols_used",
+            "op": "contains_any",
+            "value": [
+              "concentricity",
+              "symmetry"
+            ]
+          },
+          {
+            "field": "standard_system",
+            "op": "eq",
+            "value": "ASME"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DIV-03",
+      "topic": "表面结构符号与单位",
+      "gb": "√ 基本符号体系，单位 µm",
+      "iso": "同 GB（GB/T 131 等同采用 ISO 1302）",
+      "asme": "ASME Y14.36 符号体系，默认单位 µin",
+      "status": "verified",
+      "impact": "高",
+      "what_happens": "Ra 0.8 在 ISO 图纸上是 0.8 µm；ASME 图纸上若写 32，指的是 32 µin，约合 0.8 µm。数值差 25 倍，符号画法也不同。",
+      "how_to_check": "看标题栏单位，再看符号是 √ 体系还是 Y14.36 体系。数值在 8–125 之间多半是 µin。",
+      "note": "把 µin 当 µm 读，会把粗糙度要求放松或收紧 25 倍，这是能直接报废零件的错误。",
+      "detect": {
+        "all": [
+          {
+            "field": "units",
+            "op": "eq",
+            "value": "inch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DIV-04",
+      "topic": "一般公差",
+      "gb": "GB/T 1804（对应 ISO 2768-1）",
+      "iso": "ISO 2768-1 / 2768-2",
+      "asme": "无等价默认标准",
+      "status": "system_level",
+      "impact": "中",
+      "what_happens": "GB 与 ISO 图纸可以不逐条标公差，靠标题栏的 mK、fH 等级覆盖。ASME 图纸没有这层默认，未注公差要么写在标题栏，要么按 ASME Y14.5 的小数位规则推定。",
+      "how_to_check": "找标题栏里的 GB/T 1804-m 或 ISO 2768-m 字样；ASME 图纸上找 general tolerance 表或 block tolerance。",
+      "note": "读 ASME 图纸时把未注尺寸当成自由尺寸，是常见的超差来源。",
+      "detect": {
+        "all": [
+          {
+            "field": "standard_system",
+            "op": "eq",
+            "value": "ASME"
+          },
+          {
+            "field": "general_tolerance_note",
+            "op": "empty"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DIV-05",
+      "topic": "尺寸单位与小数位约定",
+      "gb": "毫米，小数位不隐含公差",
+      "iso": "毫米，小数位不隐含公差",
+      "asme": "英寸，小数位隐含公差（block tolerance）",
+      "status": "system_level",
+      "impact": "中",
+      "what_happens": "ASME 图纸上写 .250 与 .2500 含义不同：前者按两位小数的一般公差，后者按四位。ISO/GB 没有这层约定，小数位只是书写精度。",
+      "how_to_check": "看尺寸前是否省略了前导零（.250 而不是 0.250），这是英寸图纸的标志。",
+      "note": "本条不引用具体条款号。"
+    },
+    {
+      "id": "DIV-06",
+      "topic": "螺纹标注",
+      "gb": "M20×1.5（公制）",
+      "iso": "M20×1.5（公制）",
+      "asme": ".750-16 UNF（英制统一螺纹）",
+      "status": "system_level",
+      "impact": "中",
+      "what_happens": "直径写法、螺距表示方式、公差等级代号都不同。M20 与 .750-16 名义尺寸接近但不可互换。",
+      "how_to_check": "看是否有 M 前缀。没有 M 且带短横线加数字的，是英制螺纹。",
+      "note": "本条不引用具体条款号。"
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "source": "https://engineering.case.edu/bearingdatacenter/12k-drive-end-bearing-fault-data",
+  "dataset": "CWRU 12k drive end, 0 hp unless noted",
+  "sampling_rate_hz": 12000,
+  "samples_per_slice": 4096,
+  "offsets": [
+    20000,
+    30000,
+    40000,
+    50000
+  ],
+  "note": "Each fixture is a contiguous slice of the drive-end accelerometer record, not the whole file. Amplitude units are g, as distributed. Four slices per record exist so detection rate can be reported as a distribution instead of a single draw.",
+  "records": [
+    {
+      "id": "97_normal",
+      "source_file": "97.mat",
+      "variable": "X097_DE_time",
+      "fault": "normal",
+      "fault_size_in": null,
+      "rpm": 1796,
+      "cwru_label": "Normal_0",
+      "slices": [
+        {
+          "file": "97_normal_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "97_normal_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "97_normal_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "97_normal_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "105_inner",
+      "source_file": "105.mat",
+      "variable": "X105_DE_time",
+      "fault": "inner",
+      "fault_size_in": 0.007,
+      "rpm": 1797,
+      "cwru_label": "IR007_0",
+      "slices": [
+        {
+          "file": "105_inner_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "105_inner_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "105_inner_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "105_inner_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "118_ball",
+      "source_file": "118.mat",
+      "variable": "X118_DE_time",
+      "fault": "ball",
+      "fault_size_in": 0.007,
+      "rpm": 1796,
+      "cwru_label": "B007_0",
+      "slices": [
+        {
+          "file": "118_ball_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "118_ball_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "118_ball_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "118_ball_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "130_outer",
+      "source_file": "130.mat",
+      "variable": "X130_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.007,
+      "rpm": 1796,
+      "cwru_label": "OR007@6_0",
+      "slices": [
+        {
+          "file": "130_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "130_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "130_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "130_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "169_inner",
+      "source_file": "169.mat",
+      "variable": "X169_DE_time",
+      "fault": "inner",
+      "fault_size_in": 0.014,
+      "rpm": 1796,
+      "cwru_label": "IR014_0",
+      "slices": [
+        {
+          "file": "169_inner_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "169_inner_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "169_inner_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "169_inner_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "185_ball",
+      "source_file": "185.mat",
+      "variable": "X185_DE_time",
+      "fault": "ball",
+      "fault_size_in": 0.014,
+      "rpm": 1796,
+      "cwru_label": "B014_0",
+      "slices": [
+        {
+          "file": "185_ball_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "185_ball_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "185_ball_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "185_ball_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "197_outer",
+      "source_file": "197.mat",
+      "variable": "X197_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.014,
+      "rpm": 1796,
+      "cwru_label": "OR014@6_0",
+      "slices": [
+        {
+          "file": "197_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "197_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "197_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "197_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    }
+  ]
+}

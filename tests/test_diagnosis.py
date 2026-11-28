@@ -10,7 +10,7 @@ import unittest
 
 import _bootstrap  # noqa: F401
 
-from vibzero import bearing, diagnosis, synth
+from vibzero import bearing, diagnosis, dsp, synth
 
 
 class TestDiagnosisAccuracy(unittest.TestCase):
@@ -100,6 +100,46 @@ class TestSynthGuards(unittest.TestCase):
         rpm = synth.MAX_RPM * 0.99
         data = synth.synthesize(fault="outer", rpm=rpm, duration=0.05)
         self.assertAlmostEqual(data["rpm"], rpm)
+
+
+class TestOperatingEnvelope(unittest.TestCase):
+    """Coverage the review asked for: low SNR and the zero-padding zone."""
+
+    GEOM = bearing.KNOWN_BEARINGS["6205"]
+
+    def test_low_snr_does_not_crash_or_invent_confidence(self):
+        """At 0 and -5 dB the verdict may be wrong; it may not be confidently wrong."""
+        for snr in (0, -5):
+            for fault in ("outer", "inner", "ball", "normal"):
+                with self.subTest(snr=snr, fault=fault):
+                    data = synth.synthesize(
+                        fault=fault, fs=12000, duration=1.0, rpm=1797, snr_db=snr
+                    )
+                    report = diagnosis.diagnose(
+                        data["signal"], data["fs"], data["rpm"], self.GEOM
+                    )
+                    self.assertIn(report["code"], ("outer", "inner", "ball", "normal", "uncertain"))
+                    # A wrong verdict at -5 dB is a data problem; claiming high
+                    # confidence on top of it is a tool problem.
+                    if report["confidence"] == "high":
+                        self.assertGreaterEqual(report["best_score"], 6.0)
+
+    def test_short_signals_in_the_padding_zone(self):
+        """256 to 512 samples used to be the untested zero-padding range."""
+        for n in (256, 300, 384, 511):
+            with self.subTest(n=n):
+                data = synth.synthesize(
+                    fault="outer", fs=12000, duration=n / 12000.0, rpm=1797, snr_db=10
+                )
+                report = diagnosis.diagnose(
+                    data["signal"][:n], 12000, 1797, self.GEOM
+                )
+                self.assertEqual(report["padded_to"], dsp.next_pow2(n))
+                self.assertIn("cepstrum", report)
+
+    def test_below_minimum_rejected(self):
+        with self.assertRaises(ValueError):
+            diagnosis.diagnose([0.0] * 255, 12000, 1797, self.GEOM)
 
 
 if __name__ == "__main__":

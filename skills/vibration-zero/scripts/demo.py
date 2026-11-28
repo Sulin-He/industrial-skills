@@ -60,12 +60,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rpm", type=float, default=1797.0)
     p.add_argument("--snr", type=float, default=10.0, help="信噪比 dB")
     p.add_argument("--quiet", "-q", action="store_true", help="只输出结论行")
+    p.add_argument("--band", default="none", help="none | auto | fc,bw")
+    p.add_argument("--real", action="store_true", help="改用 CWRU 实测样本验证")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     _force_utf8_stdout()
     args = build_parser().parse_args(argv)
+
+    if args.real:
+        from vibzero import cwru
+        import validate_cwru  # 同目录脚本
+
+        argv2 = ["--band", args.band]
+        return validate_cwru.main(argv2)
 
     targets = list(synth.FAULTS) if args.all else [args.fault]
     results = []

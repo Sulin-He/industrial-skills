@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "note": "观测清单。看图的一方只填事实，不填结论；判定由规则完成。字段名即约定，改动需同步 errors.json 的 detect 块与 standards.json 的 detect 块。",
+  "how_to_use": "先跑 --template 取空清单，逐项看图填写，把填好的 JSON 交给 --input。看不清的填 null，不要猜。",
+  "sections": [
+    {
+      "id": "meta",
+      "title": "图纸基本信息",
+      "why": "标准体系、投影法、单位这三项决定后面所有判断的基准，填错会让全部结论失效。",
+      "fields": [
+        {"key": "standard_system", "type": "enum", "values": ["GB", "ISO", "ASME", "unknown"], "question": "标题栏写的是哪个标准体系？"},
+        {"key": "projection", "type": "enum", "values": ["first", "third", "unknown"], "question": "投影符号是圆锥台小端朝左（第一角）还是朝右（第三角）？"},
+        {"key": "units", "type": "enum", "values": ["mm", "inch", "unknown"], "question": "尺寸单位是毫米还是英寸？看有无省略前导零。"}
+      ]
+    },
+    {
+      "id": "projection",
+      "title": "三视图与投影",
+      "why": "长对正、高平齐、宽相等是投影关系的底线，任何一条断了，后面的读图都不成立。",
+      "fields": [
+        {"key": "views_aligned_length", "type": "bool", "question": "主视图与俯视图左右端面是否在同一竖直投影线上（长对正）？"},
+        {"key": "views_aligned_height", "type": "bool", "question": "主视图与左视图同一特征是否等高（高平齐）？"},
+        {"key": "views_aligned_width", "type": "bool", "question": "俯视图与左视图的宽度是否一致（宽相等）？"},
+        {"key": "visible_edges_dashed", "type": "bool", "question": "是否有可见轮廓线被画成虚线？"},
+        {"key": "centerlines_missing", "type": "bool", "question": "回转体是否缺中心线，对称件是否缺对称线？"},
+        {"key": "intersection_simplified", "type": "bool", "question": "相贯线是否被简化成直线或单段圆弧？"}
+      ]
+    },
+    {
+      "id": "section",
+      "title": "剖视图与断面图",
+      "why": "剖视规定了什么该剖、什么不剖。肋板、轮辐这类结构是最常错的地方。",
+      "fields": [
+        {"key": "ribs_hatched", "type": "bool", "question": "纵向剖切时，肋板、轮辐、薄壁是否被画了剖面线？"},
+        {"key": "hatch_inconsistent", "type": "bool", "question": "同一零件的剖面线方向或间距是否不一致？"},
+        {"key": "cutting_arrow_wrong", "type": "bool", "question": "剖切符号的箭头是否指错了投射方向？"},
+        {"key": "half_section_wavy", "type": "bool", "question": "半剖视图的分界是否用了波浪线（应为点画线）？"},
+        {"key": "local_section_wavy_bad", "type": "bool", "question": "局部剖的波浪线是否穿过孔洞或超出轮廓？"},
+        {"key": "hidden_edges_missing", "type": "bool", "question": "剖切面后方的可见轮廓是否漏画？"},
+        {"key": "removed_section_position", "type": "bool", "question": "移出断面图的位置或标注是否不合规？"},
+        {"key": "coincident_section_thick", "type": "bool", "question": "重合断面图的轮廓是否用了粗实线（应为细实线）？"}
+      ]
+    },
+    {
+      "id": "tolerance",
+      "title": "公差与配合",
+      "why": "公差带代号、配合写法、框格顺序三者只要错一处，加工出来的件就装不上。",
+      "fields": [
+        {"key": "tolerance_code_mismatch", "type": "bool", "question": "公差带代号与括号里的偏差数值是否对不上？"},
+        {"key": "fit_order_reversed", "type": "bool", "question": "配合代号是否把孔、轴顺序写反（如 g6/H7）？"},
+        {"key": "gdt_frame_order_wrong", "type": "bool", "question": "形位公差框格的内容顺序是否错误？"},
+        {"key": "datum_not_aligned", "type": "bool", "question": "基准符号是否没有对准基准要素？"},
+        {"key": "gdt_symbols_used", "type": "list", "question": "图上出现了哪些形位公差符号？（用于跨体系核对，可多选）",
+         "values": ["flatness", "straightness", "roundness", "cylindricity", "profile_line", "profile_surface", "angularity", "perpendicularity", "parallelism", "position", "concentricity", "symmetry", "circular_runout", "total_runout"]}
+      ]
+    },
+    {
+      "id": "dimension",
+      "title": "尺寸标注",
+      "why": "尺寸是图纸唯一能被直接执行的信息，标错等于给错指令。",
+      "fields": [
+        {"key": "dim_text_crossed", "type": "bool", "question": "是否有尺寸数字被图线穿过？"},
+        {"key": "radius_prefix_missing", "type": "bool", "question": "半径是否漏写 R，直径是否漏写 φ？"},
+        {"key": "dim_chain_closed", "type": "bool", "question": "尺寸链是否封闭且没有留自由尺寸？"},
+        {"key": "extension_line_no_gap", "type": "bool", "question": "尺寸界线与轮廓线之间是否没有留间隙？"}
+      ]
+    },
+    {
+      "id": "surface",
+      "title": "表面结构",
+      "why": "符号方向与统一注法的位置是硬性规定，错了会被判为无效标注。",
+      "fields": [
+        {"key": "surface_symbol_direction_wrong", "type": "bool", "question": "表面结构符号的方向是否错误（应从材料外指向表面）？"},
+        {"key": "unified_note_position_wrong", "type": "bool", "question": "统一注法是否放在了标题栏附近或图纸右上角以外的位置？"}
+      ]
+    },
+    {
+      "id": "cross_system",
+      "title": "跨体系核对",
+      "why": "这三项不影响 GB 图纸的对错，但决定进口图纸读得对不对。",
+      "fields": [
+        {"key": "surface_roughness_values", "type": "list_number", "question": "图上出现的表面粗糙度数值（只填数字，单位按 meta.units 记）。"},
+        {"key": "general_tolerance_note", "type": "string", "question": "标题栏里的一般公差写法，例如 GB/T 1804-m、ISO 2768-m 或 block tolerance 表。"}
+      ]
+    }
+  ]
+}

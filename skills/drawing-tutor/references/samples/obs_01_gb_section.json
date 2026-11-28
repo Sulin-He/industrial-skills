@@ -1,0 +1,40 @@
+{
+  "standard_system": "GB",
+  "projection": "first",
+  "units": "mm",
+  "views_aligned_length": true,
+  "views_aligned_height": true,
+  "views_aligned_width": true,
+  "visible_edges_dashed": false,
+  "centerlines_missing": false,
+  "intersection_simplified": false,
+  "ribs_hatched": true,
+  "hatch_inconsistent": true,
+  "cutting_arrow_wrong": false,
+  "half_section_wavy": false,
+  "local_section_wavy_bad": false,
+  "hidden_edges_missing": false,
+  "removed_section_position": false,
+  "coincident_section_thick": false,
+  "tolerance_code_mismatch": false,
+  "fit_order_reversed": false,
+  "gdt_frame_order_wrong": false,
+  "datum_not_aligned": false,
+  "gdt_symbols_used": [
+    "flatness",
+    "position",
+    "total_runout"
+  ],
+  "dim_text_crossed": true,
+  "radius_prefix_missing": false,
+  "dim_chain_closed": false,
+  "extension_line_no_gap": false,
+  "surface_symbol_direction_wrong": false,
+  "unified_note_position_wrong": false,
+  "surface_roughness_values": [
+    1.6,
+    3.2,
+    6.3
+  ],
+  "general_tolerance_note": "GB/T 1804-m"
+}

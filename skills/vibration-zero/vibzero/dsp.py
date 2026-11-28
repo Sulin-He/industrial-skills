@@ -189,6 +189,7 @@ def dominant_peaks(freqs, amps, count: int = 5, min_freq: float = 1.0):
 
 
 def band_ratio(freqs, amps, center: float, rel_tol: float = 0.02):
+
     """Ratio of the peak amplitude near `center` to the local noise floor.
 
     Used as evidence strength: a fault frequency that barely rises above its
@@ -231,3 +232,170 @@ def band_ratio(freqs, amps, center: float, rel_tol: float = 0.02):
         return ZERO_FLOOR_RATIO, peak_f, peak_a
 
     return peak_a / median, peak_f, peak_a
+
+
+# ---------------------------------------------------------------------------
+# Convolution and FIR design
+# ---------------------------------------------------------------------------
+
+def convolve(x, h):
+    """Full linear convolution, used by the deconvolution and filter bank."""
+    if not x or not h:
+        return []
+    n, m = len(x), len(h)
+    out = [0.0] * (n + m - 1)
+    hh = list(h)
+    for i, xi in enumerate(x):
+        if xi == 0.0:
+            continue
+        for j in range(m):
+            out[i + j] += xi * hh[j]
+    return out
+
+
+def convolve_same(x, h):
+    """Convolution trimmed back to len(x), compensating the filter delay."""
+    full = convolve(x, h)
+    offset = len(h) // 2
+    n = len(x)
+    return [full[i + offset] if 0 <= i + offset < len(full) else 0.0 for i in range(n)]
+
+
+def _sinc(v: float) -> float:
+    if v == 0.0:
+        return 1.0
+    return math.sin(math.pi * v) / (math.pi * v)
+
+
+def fir_bandpass(taps: int, lo: float, hi: float):
+    """Windowed-sinc band-pass, frequencies in cycles per sample (0..0.5).
+
+    The window is Hamming, the same choice firwin makes by default. Designing a
+    filter here rather than importing one keeps the package dependency-free; the
+    cost is a plain 16-tap kernel instead of a multistage elliptic design.
+    """
+    if taps < 5:
+        raise ValueError("taps must be at least 5")
+    if not (0.0 <= lo < hi <= 0.5):
+        raise ValueError("band must satisfy 0 <= lo < hi <= 0.5")
+
+    m = taps - 1
+    kernel = []
+    for i in range(taps):
+        t = i - m / 2.0
+        # Difference of two low-pass sincs gives a band-pass response.
+        h = 2.0 * hi * _sinc(2.0 * hi * t) - 2.0 * lo * _sinc(2.0 * lo * t)
+        w = 0.54 - 0.46 * math.cos(2.0 * math.pi * i / m)
+        kernel.append(h * w)
+
+    total = sum(kernel)
+    if total == 0:
+        raise ValueError("degenerate filter design")
+    return [v / total for v in kernel]
+
+
+def filter_signal(x, kernel):
+    """Apply an FIR kernel with zero-phase compensation."""
+    return convolve_same(x, kernel)
+
+
+# ---------------------------------------------------------------------------
+# Cepstrum
+# ---------------------------------------------------------------------------
+
+def real_cepstrum(x, fs: float, min_quefrency: float = 0.0005):
+    """Real cepstrum: the inverse transform of the log magnitude spectrum.
+
+    Why it matters here: the envelope spectrum needs the shaft speed to know
+    where BPFO should be. The cepstrum does not. A periodic train of impacts
+    shows up as a single peak at the repetition period, so a record with no rpm
+    can still be read for "how often does this knock".
+
+    Returns (quefrency_seconds, amplitude) down to min_quefrency.
+    """
+    if fs <= 0:
+        raise ValueError("sampling rate must be positive")
+    n = next_pow2(len(x))
+    padded = pad_to_pow2(x, n)
+
+    X = fft(padded)
+    # The real cepstrum is the inverse transform of the full log magnitude
+    # spectrum, not of the single-sided half. Taking the half and mirroring by
+    # hand is how off-by-one bugs get in.
+    log_mag = [math.log(abs(X[i]) + 1e-12) for i in range(n)]
+    c = ifft([complex(v, 0.0) for v in log_mag])
+
+    half = n // 2
+    quefrency = [i / fs for i in range(half)]
+    amps = [abs(c[i]) for i in range(half)]
+
+    start = 0
+    while start < len(quefrency) and quefrency[start] < min_quefrency:
+        start += 1
+    return quefrency[start:], amps[start:]
+
+
+def cepstrum_peak(quefrency, amps, f_min: float = 5.0, f_max: float | None = None):
+    """Strongest cepstral peak, expressed as a repetition frequency in Hz.
+
+    Returns (repetition_hz, period_seconds, amplitude) or (0.0, 0.0, 0.0).
+    """
+    if not quefrency or len(quefrency) < 3:
+        return 0.0, 0.0, 0.0
+
+    best_i = None
+    best_a = -1.0
+    for i in range(1, len(amps) - 1):
+        q = quefrency[i]
+        if q <= 0:
+            continue
+        f = 1.0 / q
+        if f < f_min:
+            continue
+        if f_max is not None and f > f_max:
+            continue
+        if amps[i] > amps[i - 1] and amps[i] >= amps[i + 1] and amps[i] > best_a:
+            best_a = amps[i]
+            best_i = i
+    if best_i is None:
+        return 0.0, 0.0, 0.0
+    q = quefrency[best_i]
+    return 1.0 / q, q, best_a
+
+
+# ---------------------------------------------------------------------------
+# Correlation, used by the multi-channel comparison
+# ---------------------------------------------------------------------------
+
+def autocorrelation(x, max_lag: int):
+    """Biased autocorrelation r[0..max_lag]."""
+    n = len(x)
+    m = min(max_lag, n - 1)
+    out = []
+    for lag in range(m + 1):
+        s = 0.0
+        for i in range(n - lag):
+            s += x[i] * x[i + lag]
+        out.append(s / n)
+    return out
+
+
+def correlation_coefficient(a, b):
+    """Pearson correlation of two equal-length series."""
+    n = min(len(a), len(b))
+    if n < 4:
+        return 0.0
+    ma = sum(a[:n]) / n
+    mb = sum(b[:n]) / n
+    num = 0.0
+    da = 0.0
+    db = 0.0
+    for i in range(n):
+        va = a[i] - ma
+        vb = b[i] - mb
+        num += va * vb
+        da += va * va
+        db += vb * vb
+    if da <= 0 or db <= 0:
+        return 0.0
+    return num / math.sqrt(da * db)
