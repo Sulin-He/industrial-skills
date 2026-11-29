@@ -26,18 +26,29 @@ if ROOT not in sys.path:
 
 from vibzero import matfile  # noqa: E402
 
-# File numbers verified against the CWRU 12k drive-end table on 2026-11-28:
-# 105=IR007_0, 118=B007_0, 130=OR007@6_0, 169=IR014_0, 185=B014_0,
-# 197=OR014@6_0, and 97 from the normal baseline set.
+# File numbers verified against the CWRU 12k drive-end table on 2026-11-28.
+# 97 is from the normal baseline page; 98 is the same baseline, but its file has
+# no RPM variable, so the dataset's 0 hp convention (1797 rpm) is used and the
+# manifest says so.
 RECORDS = [
-    ("97", "normal", None, 1796, "Normal_0"),
-    ("105", "inner", 0.007, 1797, "IR007_0"),
-    ("118", "ball", 0.007, 1796, "B007_0"),
-    ("130", "outer", 0.007, 1796, "OR007@6_0"),
-    ("169", "inner", 0.014, 1796, "IR014_0"),
-    ("185", "ball", 0.014, 1796, "B014_0"),
-    ("197", "outer", 0.014, 1796, "OR014@6_0"),
+    ("97", "normal", None, "Normal_0"),
+    ("98", "normal", None, "Normal_1"),
+    ("105", "inner", 0.007, "IR007_0"),
+    ("106", "inner", 0.007, "IR007_1"),
+    ("108", "inner", 0.007, "IR007_3"),
+    ("169", "inner", 0.014, "IR014_0"),
+    ("118", "ball", 0.007, "B007_0"),
+    ("119", "ball", 0.007, "B007_1"),
+    ("185", "ball", 0.014, "B014_0"),
+    ("186", "ball", 0.014, "B014_1"),
+    ("130", "outer", 0.007, "OR007@6_0"),
+    ("131", "outer", 0.007, "OR007@6_1"),
+    ("144", "outer", 0.007, "OR007@3_0"),
+    ("197", "outer", 0.014, "OR014@6_0"),
+    ("198", "outer", 0.014, "OR014@6_1"),
 ]
+
+DEFAULT_RPM = 1797
 
 SOURCE = "https://engineering.case.edu/bearingdatacenter/12k-drive-end-bearing-fault-data"
 FS = 12000
@@ -77,7 +88,7 @@ def main(argv=None) -> int:
         "records": [],
     }
 
-    for file_id, fault, size, rpm, label in RECORDS:
+    for file_id, fault, size, label in RECORDS:
         path = os.path.join(args.mat_dir, f"{file_id}.mat")
         if not os.path.isfile(path):
             print(f"跳过 {file_id}：缺少 {path}", file=sys.stderr)
@@ -92,6 +103,16 @@ def main(argv=None) -> int:
         if len(signal) < OFFSETS[-1] + args.samples:
             print(f"跳过 {file_id}：记录只有 {len(signal)} 点", file=sys.stderr)
             continue
+
+        # The shaft speed is recorded by the rig, so read it instead of
+        # trusting the rounded value on the data centre's page.
+        rpm = next(
+            (v[0] for k, v in data.items() if "RPM" in k.upper() and isinstance(v, list) and v),
+            None,
+        )
+        rpm_source = "file"
+        if rpm is None:
+            rpm, rpm_source = DEFAULT_RPM, "assumed"
 
         slices = []
         for index, offset in enumerate(OFFSETS):
@@ -110,11 +131,12 @@ def main(argv=None) -> int:
                 "fault": fault,
                 "fault_size_in": size,
                 "rpm": rpm,
+                "rpm_source": rpm_source,
                 "cwru_label": label,
                 "slices": slices,
             }
         )
-        print(f"写出 {file_id}_{fault}  {len(slices)} 个切片 × {args.samples} 点")
+        print(f"写出 {file_id}_{fault}  {len(slices)} 个切片 × {args.samples} 点  rpm={rpm}")
 
     with open(os.path.join(args.out, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(manifest, fh, ensure_ascii=False, indent=2)

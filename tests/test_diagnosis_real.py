@@ -113,7 +113,7 @@ class TestConsensus(unittest.TestCase):
 class TestCwruFixtures(unittest.TestCase):
     def test_fixtures_are_present(self):
         self.assertTrue(cwru.available())
-        self.assertEqual(len(cwru.records()), 7)
+        self.assertEqual(len(cwru.records()), 15)
 
     def test_every_record_has_four_slices(self):
         for entry in cwru.records():
@@ -121,10 +121,14 @@ class TestCwruFixtures(unittest.TestCase):
 
     def test_every_slice_loads_with_the_right_length(self):
         cases = list(cwru.cases())
-        self.assertEqual(len(cases), 28)
+        self.assertEqual(len(cases), 60)
         for samples, meta in cases:
             self.assertEqual(len(samples), 4096, meta["id"])
-            self.assertEqual(meta["fault"], meta["fault"])
+
+    def test_rpm_comes_from_the_recording(self):
+        """Only the normal-baseline files lack an RPM variable."""
+        assumed = [e["id"] for e in cwru.records() if e.get("rpm_source") != "file"]
+        self.assertEqual(sorted(assumed), ["98_normal"])
 
     def test_slice_offsets_do_not_overlap(self):
         for entry in cwru.records():
@@ -195,24 +199,29 @@ class TestDocumentedDistribution(unittest.TestCase):
     def test_distribution_across_all_slices(self):
         hits = 0
         per_record = {}
+        verdicts = {}
         for samples, meta in cwru.cases():
             report = diagnosis.diagnose(samples, FS, meta["rpm"], GEOM)
             ok = report["code"] == meta["fault"]
             hits += 1 if ok else 0
             per_record.setdefault(meta["id"], []).append(ok)
+            verdicts.setdefault(meta["id"], []).append(report["code"])
 
-        self.assertEqual(len(per_record), 7)
-        self.assertEqual(hits, 16, "28 例中的命中数变了，文档里的 16/28 需要同步")
+        self.assertEqual(len(per_record), 15)
+        self.assertEqual(len(verdicts), 15)
+        self.assertEqual(hits, 36, "60 例中的命中数变了，四份文档里的 36/60 需要同步")
 
-        # 稳定的：全中对、全中错
-        for stable in ("97_normal", "105_inner", "130_outer", "169_inner"):
+        # 稳定检出的九条
+        for stable in ("97_normal", "98_normal", "105_inner", "106_inner", "108_inner",
+                       "169_inner", "130_outer", "131_outer", "144_outer"):
             self.assertEqual(per_record[stable], [True] * 4, stable)
-        for stable in ("118_ball", "185_ball"):
+
+        # 稳定漏检的六条
+        for stable in ("118_ball", "119_ball", "185_ball", "186_ball", "197_outer", "198_outer"):
             self.assertEqual(per_record[stable], [False] * 4, stable)
 
-        # 197_outer 摆动：这正是不能报单点准确率的原因
-        self.assertEqual(per_record["197_outer"], [False] * 4)
-        self.assertNotIn(True, per_record["197_outer"])
+        # 197 的判定在 inner 与 normal 之间摆动，这正是不能报单点准确率的原因
+        self.assertGreaterEqual(len(set(verdicts["197_outer"])), 2)
 
 
 if __name__ == "__main__":

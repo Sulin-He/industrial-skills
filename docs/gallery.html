@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工业工具台 · 交互导览</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --muted:#5c6570; --line:#e2e6eb; --accent:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:28px 32px 22px; }
+  .wrap { max-width:1080px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 18px; }
+  .go { display:inline-block; background:var(--accent); color:#fff; text-decoration:none;
+        padding:11px 22px; border-radius:8px; font-size:15px; font-weight:600; }
+  .go:hover { background:#1d4ed8; }
+  .hint { display:inline-block; margin-left:14px; color:var(--muted); font-size:13px; }
+  main { max-width:1080px; margin:0 auto; padding:26px 32px 70px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+          padding:20px 22px; margin-bottom:24px; }
+  .card h2 { font-size:17px; margin:0 0 4px; }
+  .tag { display:inline-block; background:#eef2f7; color:var(--muted);
+         border-radius:5px; padding:2px 9px; font-size:12px; margin-bottom:12px; }
+  .card p { margin:8px 0; font-size:14px; }
+  .card .step { color:var(--muted); font-size:13px; border-left:3px solid var(--line);
+                padding-left:12px; margin-top:12px; }
+  img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; margin:10px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-size:12px; }
+  code { background:#eef2f7; padding:1px 6px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>工业工具台 · 交互导览</h1>
+  <p class="sub">六张本机实测截图，每张说明这一屏能点什么、会返回什么。看完直接打开工具台。</p>
+  <a class="go" href="../web/index.html">打开工具台（可交互）</a>
+  <span class="hint">也可以双击桌面上的「工业工具台」图标</span>
+</div></header>
+
+<main>
+  <div class="card">
+    <h2>先说清楚：界面是什么</h2>
+    <p>它是仓库里 <code>web/index.html</code> 这一个页面，双击就能用，不需要 Python、不需要装包、不上传数据。</p>
+    <p>三个页签分别是制图诊断、振动诊断、Skill 审计。每个页签里都有可以点的控件：分段按钮、下拉框、拖拽区、文本框、运行按钮，点完立刻出结果，不是静态说明。</p>
+    <table>
+      <tr><th>页签</th><th>能操作的东西</th><th>点完得到什么</th></tr>
+      <tr><td>制图诊断</td><td>症状输入框、30 项「是／否／未看」分段按钮、清空、载入样例</td><td>实时判定，逐条列出错误成因、改法、标准依据</td></tr>
+      <tr><td>振动诊断</td><td>拖 CSV、粘贴数据、采样率／转速／轴承下拉、诊断按钮</td><td>结论、置信度、时域特征、包络谱图、证据表</td></tr>
+      <tr><td>Skill 审计</td><td>拖文件夹</td><td>critical / warning 分级的问题列表和修改建议</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>零、四步向导与 DSH 原生插件</h2>
+    <span class="tag">C 方案成果</span>
+    <p>按高使用量项目的交互逻辑重做：选工具 → 填参数（默认值 + 即时校验）→ 本地体检（有失败项就禁用运行）→ 执行结果（可复制、可重跑）。每一步都显示「已完成 / 还差什么」。</p>
+    <p><code>dsh-plugin/</code> 是真正的 DSH Web UI 插件：宿主半注册回环限定的路由，浏览器半通过 <code>settings.section</code> 挂一张设置页，点「打开四步向导」进入。发布前体检 <code>tools/preflight_plugin.py</code> 共 29 项全部通过。</p>
+    <img src="shots/wizard-1-check.png" alt="第 3 步本地体检">
+    <img src="shots/wizard-2-result.png" alt="第 4 步制图判定结果">
+    <img src="shots/wizard-3-vibration.png" alt="第 4 步振动诊断与包络谱">
+    <div class="step">自己试：双击 <code>web/wizard.html</code>；或打开 <code>web/wizard.html#tool=vibration,demo,run</code> 直接用合成信号走到结果页。</div>
+  </div>
+
+  <div class="card">
+    <h2>一、DeepSeek Harness 认出了技能</h2>
+    <span class="tag">宿主集成</span>
+    <p>左侧「技能中心」，用户技能按目录分组。三个技能都带绿色「可调用（模型／用户）」标记，路径指向各自的 SKILL.md。</p>
+    <p>这说明把目录放进 <code>~/.dsh/skills/</code> 就能被宿主扫到，不需要改配置。列表在启动时扫描，新增技能要重启 Harness。</p>
+    <img src="shots/dsh-01-skills.png" alt="技能中心列出三个技能">
+    <div class="step">复现：把 <code>skills/</code> 下三个目录复制到 <code>~/.dsh/skills/</code>，重启，点「技能中心」。</div>
+  </div>
+
+  <div class="card">
+    <h2>二、技能真的被调用</h2>
+    <span class="tag">宿主集成</span>
+    <p>在 Harness 里问「肋板纵向剖切时，剖面区要不要画剖面线」，回答直接给结论「不画」，引用 GB/T 4458.6，并生成纵向剖切与横向剖切的对照表。</p>
+    <p>回答里「说清三件事」「30 项观测清单逐项核对」「跨体系差异」这些措辞来自 SKILL.md 正文，说明模型读的是技能内容，不是只看标题。</p>
+    <img src="shots/dsh-02-drawing-answer.png" alt="Harness 里的制图回答">
+    <div class="step">复现：Harness 新开会话，粘贴同一句话。</div>
+  </div>
+
+  <div class="card">
+    <h2>三、重启后 23 个技能全部可见</h2>
+    <span class="tag">宿主集成</span>
+    <p>后续又装了 17 个外部技能，并把三个库包装成技能。重启后用户技能从 20 个涨到 23 个，<code>agent-desktop</code>、<code>auto-ontology</code>、<code>scrapling</code> 全部标为可调用。</p>
+    <img src="shots/dsh-03-all-skills.png" alt="技能中心 23 个用户技能">
+  </div>
+
+  <div class="card">
+    <h2>三之二、Harness 内部的原生交互（GenUI）</h2>
+    <span class="tag">宿主原生界面</span>
+    <p>SKILL.md 是给模型的文本指令，本身不会长出界面。DeepSeek Harness 里的原生交互靠已装的 <code>@changfenhuang/dsh-genui</code> 插件：模型在回复里输出 <code>dsh-ui</code> 围栏，客户端才渲染成可点的卡片、表单和图表，点击会回传 <code>[genui-action]</code> 给模型。</p>
+    <p>为此新增了 <code>integrations/dsh-genui/SKILL.md</code>，教模型把三个工具做成面板表单。下图里可以看到「工业工具台」分页面板，以及 <code>[genui-action] open-drawing</code> 事件；状态栏显示这一轮被中断，原因是沙箱里启动的 DSH 进程随工具调用结束被回收，本地双击打开不会有这个问题。</p>
+    <img src="shots/dsh-06-genui-ok.png" alt="DSH 里的 GenUI 面板与事件回传">
+    <div class="step">复现：本机打开 Harness，新会话里说「打开工业工具台，给我可点的原生交互界面」。</div>
+  </div>
+
+  <div class="card">
+    <h2>三之三、你本机实测的原生界面</h2>
+    <span class="tag">用户实测</span>
+    <p>上半部「工业工具台」三张卡和「打开清单」「开始诊断」「审计目录」三个按钮，是 DeepSeek Harness 里渲染出来的原生交互，按钮会真的执行本机命令。这次任务完整跑完，用时 3 分 42 秒，没有中断。</p>
+    <p>下半部那个带「全部 / 仪表盘 / 数据 / 流程…」标签页的面板是 GenUI 插件自带的组件模板画廊，不是工具台内容。它占了半屏，属于界面噪音。技能里已经加了硬约束：一次只输出一个围栏、不渲染模板库；宿主自己弹出的模板面板点右上角 × 关掉即可。</p>
+    <img src="shots/dsh-07-user-verified.png" alt="用户本机实测的 DSH 原生交互界面">
+  </div>
+
+  <div class="card">
+    <h2>四、制图页：填清单，实时判定</h2>
+    <span class="tag">可交互界面</span>
+    <p>左边 30 个问题，每题三个分段按钮。填到 18 项以上，右边立刻给结论；不足 18 项显示「证据不足」，不会把没看清当成合格。</p>
+    <p>症状检索框输入一句话即可返回成因、改法、依据。右边的标准对照表可以逐条展开看 GB、ISO、ASME 三方的写法差异。</p>
+    <img src="shots/ui-1-drawing.png" alt="制图页样例判定">
+    <div class="step">自己试：打开工具台，点「载入样例（含错误）」，右侧立刻出现「发现 3 处错误」。再点「全部清空」，判定回到「证据不足」。</div>
+  </div>
+
+  <div class="card">
+    <h2>五、振动页：拖数据，出谱图</h2>
+    <span class="tag">可交互界面</span>
+    <p>把 CSV 拖进虚线框，填采样率和转速，点「诊断」。上半部出结论与特征表，下半部画包络谱：三条虚线标出 BPFO / BPFI / BSF 理论位置，BPFO 那根线高出背景一个量级，冲击重复频率落在哪一眼就能看出来。</p>
+    <p>这张图用的是内置合成信号演示，实际数据同样能诊断。算法与 Python 版逐位一致，比对脚本是 <code>web/parity_check.py</code>。</p>
+    <img src="shots/ui-2-vibration.png" alt="振动页包络谱">
+    <div class="step">不找数据也能看效果：打开 <code>web/index.html#tab=vibration&amp;demo-vib</code>。</div>
+  </div>
+
+  <div class="card">
+    <h2>六、审计页：拖文件夹，出检查报告</h2>
+    <span class="tag">可交互界面</span>
+    <p>选一个含 SKILL.md 的文件夹，浏览器本地读完后列出 frontmatter、触发词、引用文件、凭据、绝对路径、体积的检查结果，按严重度排序。</p>
+    <img src="shots/ui-3-audit.png" alt="审计页">
+    <div class="step">复现：打开工具台，切到「Skill 审计」，拖入任意技能目录。Python 语法检查和 --dynamic 冒烟不在浏览器里做，那两项留给命令行版。</div>
+  </div>
+</main>
+</body>
+</html>

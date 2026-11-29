@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>industrial-skills · 工程工具台</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1a1d21; --muted: #5c6570;
+    --line: #e2e6eb; --accent: #2563eb; --ok: #15803d;
+    --warn: #b45309; --bad: #b91c1c; --chip: #eef2f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  header {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 14px 24px 0; position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand h1 { font-size: 17px; margin: 0 0 10px; letter-spacing: .2px; }
+  .brand span { font-size: 13px; color: var(--muted); }
+  nav { display: flex; gap: 4px; }
+  nav button {
+    border: 0; background: none; padding: 10px 16px; cursor: pointer;
+    font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent;
+    font-family: inherit;
+  }
+  nav button:hover { color: var(--ink); }
+  nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; }
+  section[hidden] { display: none; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); font-weight: 600; letter-spacing: .3px; }
+  .card h3 { font-size: 15px; margin: 16px 0 8px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
+    font: inherit; font-size: 14px; background: #fff; color: var(--ink);
+  }
+  textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  button.primary {
+    background: var(--accent); color: #fff; border: 0; border-radius: 7px;
+    padding: 9px 18px; font: inherit; font-size: 14px; cursor: pointer; margin-top: 14px;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  button.ghost {
+    background: #fff; border: 1px solid var(--line); border-radius: 7px;
+    padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--muted);
+  }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 140px; }
+  .verdict { font-size: 20px; font-weight: 650; margin: 4px 0 6px; }
+  .verdict.high { color: var(--ok); }
+  .verdict.low { color: var(--warn); }
+  .meta { font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  .chip {
+    display: inline-block; background: var(--chip); border-radius: 5px;
+    padding: 1px 7px; font-size: 12px; color: var(--muted); margin-right: 6px;
+  }
+  .chip.hit { background: #dcfce7; color: var(--ok); }
+  .chip.miss { background: #fef3c7; color: var(--warn); }
+  .item { border-left: 3px solid var(--line); padding: 6px 0 6px 12px; margin: 10px 0; }
+  .item.high { border-left-color: var(--bad); }
+  .item.medium { border-left-color: var(--warn); }
+  .item.low { border-left-color: #94a3b8; }
+  .item .t { font-weight: 600; font-size: 14px; }
+  .item .d { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; background: #fff; }
+  details > summary {
+    cursor: pointer; padding: 9px 12px; font-size: 13.5px; font-weight: 600;
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary { border-bottom: 1px solid var(--line); }
+  .fields { padding: 6px 12px 12px; }
+  .field { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #f0f2f5; }
+  .field:last-child { border-bottom: 0; }
+  .field .q { flex: 1; font-size: 13px; }
+  .field .k { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #8a94a0; }
+  .seg { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+  .seg button {
+    border: 0; background: #fff; padding: 4px 9px; font: inherit; font-size: 12.5px;
+    cursor: pointer; color: var(--muted); border-right: 1px solid var(--line);
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .seg button[data-v="true"][aria-pressed="true"] { background: var(--bad); }
+  .seg button[data-v="false"][aria-pressed="true"] { background: var(--ok); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 10px; padding: 26px 16px;
+    text-align: center; color: var(--muted); font-size: 13.5px; background: #fbfcfd; cursor: pointer;
+  }
+  .drop.hot { border-color: var(--accent); background: #eff6ff; }
+  canvas { width: 100%; height: 240px; display: block; }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+  .bar { height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .tabs-hint { font-size: 12.5px; color: var(--muted); margin: 0 0 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>industrial-skills · 工程工具台</h1>
+    <span>三个零依赖工具的可交互界面，双击本文件即可使用，不上传任何数据</span>
+  </div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="drawing">制图诊断</button>
+    <button role="tab" aria-selected="false" data-tab="vibration">振动诊断</button>
+    <button role="tab" aria-selected="false" data-tab="audit">Skill 审计</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ------------------------------ 制图 ------------------------------ -->
+  <section id="tab-drawing">
+    <p class="tabs-hint">两个入口：说不清错在哪就用症状检索；能看见图就走观测清单，填完立刻判定。</p>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>症状检索</h2>
+          <input type="text" id="dq" placeholder="例如：剖视图里肋板画了剖面线 / 半径漏写 R / 螺纹标注">
+          <div style="margin-top:10px"><button class="primary" id="dq-go">检索</button></div>
+          <div id="dq-out" style="margin-top:12px"></div>
+        </div>
+
+        <div class="card">
+          <h2>看图清单 <span id="cl-progress" class="meta"></span></h2>
+          <div id="checklist"></div>
+          <div class="row" style="margin-top:12px">
+            <div><button class="ghost" id="cl-clear">全部清空</button></div>
+            <div><button class="ghost" id="cl-load">载入样例（含错误）</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>判定结果</h2>
+          <div id="cl-verdict" class="note">还没有填。填满 18 项以上才会给结论。</div>
+        </div>
+        <div class="card">
+          <h2>标准对照</h2>
+          <div id="std-table"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------ 振动 ------------------------------ -->
+  <section id="tab-vibration" hidden>
+    <p class="tabs-hint">把 CSV 拖进来或粘进来。数据只在本机浏览器里计算，不会发送到任何服务器。</p>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>数据</h2>
+          <div class="drop" id="vib-drop">
+            把 CSV 文件拖到这里，或点击选择<br>
+            <span class="meta">支持一列或多列；多列按多通道处理，首列像时间轴时会被识别</span>
+          </div>
+          <input type="file" id="vib-file" accept=".csv,.txt" hidden>
+          <label for="vib-text">或直接粘贴（每行一个幅值）</label>
+          <textarea id="vib-text" placeholder="0.0312&#10;-0.0087&#10;0.0441&#10;..."></textarea>
+          <div class="row">
+            <div><label for="vib-fs">采样率 Hz</label><input type="number" id="vib-fs" value="12000"></div>
+            <div><label for="vib-rpm">转速 rpm</label><input type="number" id="vib-rpm" value="1797"></div>
+          </div>
+          <div class="row">
+            <div><label for="vib-bearing">轴承</label><select id="vib-bearing"></select></div>
+            <div><label for="vib-channel">通道</label><select id="vib-channel"><option value="">自动</option></select></div>
+          </div>
+          <button class="primary" id="vib-go">诊断</button>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>结论</h2>
+          <div id="vib-verdict" class="note">还没有数据。</div>
+        </div>
+        <div class="card">
+          <h2>包络谱</h2>
+          <canvas id="vib-canvas" width="760" height="240"></canvas>
+          <div class="note" id="vib-canvas-note"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="vib-evidence-card" hidden>
+      <h2>证据</h2>
+      <div id="vib-evidence"></div>
+      <div class="note" style="margin-top:10px">
+        峰/底噪比低于 3.0 记“无证据”，3.0–6.0 记“弱证据”，高于 6.0 记“强证据”。
+        峭度 ≈3 为高斯噪声，5 以上通常意味着局部缺陷。
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------ 审计 ------------------------------ -->
+  <section id="tab-audit" hidden>
+    <p class="tabs-hint">选一个 Skill 目录（含 SKILL.md 的文件夹），在本地做静态检查。不执行任何脚本。</p>
+    <div class="card">
+      <div class="drop" id="audit-drop">
+        把 Skill 文件夹拖到这里，或点击选择<br>
+        <span class="meta">浏览器只读取文件名与文本内容，不上传</span>
+      </div>
+      <input type="file" id="audit-file" webkitdirectory directory multiple hidden>
+    </div>
+    <div class="card" id="audit-result-card" hidden>
+      <h2>结果 <span id="audit-summary" class="meta"></span></h2>
+      <div id="audit-result"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="card">
+    <h2>这个界面能做什么，不能做什么</h2>
+    <div class="note">
+      制图页：60 条知识检索、30 项清单判定、7 条采标对照，全部在浏览器里算，逻辑与命令行版一致。<br>
+      振动页：全带包络谱诊断，算法与 Python 版逐位对齐（合成信号与 CWRU 实测都比对过）。
+      峭度图选带和 MED 解卷积没有移植到浏览器，需要时用命令行或 MCP。<br>
+      审计页：静态检查 frontmatter、触发词、引用、凭据、绝对路径、体积。
+      Python 语法检查和 <code>--dynamic</code> 冒烟不在浏览器里做，那要真正执行代码。
+    </div>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="vib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

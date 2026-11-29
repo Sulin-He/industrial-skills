@@ -1,0 +1,8 @@
+# 工业工具台 bundle for DeepSeek Harness.
+# Installed with: dsh plugin --profile web add @sulin-he/dsh-industrial-skills
+# `id` is the row the user's own cordis.patch.yml can toggle; keep it stable.
+# `name` must match package.json. The dsh.client declaration in the manifest
+# loads ./client (lib/client.js) into the web GUI.
+- insert:
+    - id: ui-industrial-skills
+      name: '@sulin-he/dsh-industrial-skills'

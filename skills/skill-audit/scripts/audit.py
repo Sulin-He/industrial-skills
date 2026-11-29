@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -52,7 +53,11 @@ import yamlite
 
 MAX_SKILL_LINES = 500
 MIN_DESCRIPTION_CHARS = 60
-MAX_DIR_BYTES = 2 * 1024 * 1024
+# Two different budgets, for two different risks. A11 protects the clone and the
+# auditor's memory, so it can be generous. A17 protects the context window per
+# file, so it stays strict. Mixing them into one number would make the data-heavy
+# skill fail for a reason that does not apply to it.
+MAX_DIR_BYTES = 4 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024        # skip content scan above this
 MAX_PARSE_BYTES = 512 * 1024        # skip ast.parse above this
 MAX_INFO_PER_FILE = 5               # cap high-entropy noise per file
@@ -112,6 +117,102 @@ def iter_files(root: str):
 
 def rel(root: str, path: str) -> str:
     return os.path.relpath(path, root).replace("\\", "/")
+
+
+_RULE_CACHE = None
+
+
+def load_rule_plugins():
+    """Load optional rule modules from scripts/rules/.
+
+    A plugin is a module exposing CODE, TITLE, SEVERITY, DESCRIPTION and
+    check(skill_dir) -> [(location, message, advice)]. Plugins live next to the
+    auditor, never inside the directory being audited: an auditor that imports
+    code from its input has handed the input control over the verdict.
+
+    A plugin that fails to import is reported rather than skipped, because a
+    silently missing check looks exactly like a passing check.
+    """
+    global _RULE_CACHE
+    if _RULE_CACHE is not None:
+        return _RULE_CACHE
+
+    plugins = []
+    rules_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")
+    if os.path.isdir(rules_dir):
+        for name in sorted(os.listdir(rules_dir)):
+            if not name.endswith(".py") or name.startswith("_"):
+                continue
+            path = os.path.join(rules_dir, name)
+            try:
+                spec = importlib.util.spec_from_file_location(f"_audit_rule_{name[:-3]}", path)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+            except Exception as exc:  # noqa: BLE001 - a bad plugin must not kill the run
+                plugins.append(("__error__", name, f"{type(exc).__name__}: {exc}"))
+                continue
+            missing = [
+                attr for attr in ("CODE", "TITLE", "SEVERITY", "check")
+                if not hasattr(module, attr)
+            ]
+            if missing:
+                plugins.append(("__error__", name, "缺少必需属性：" + "、".join(missing)))
+                continue
+            plugins.append(module)
+
+    _RULE_CACHE = plugins
+    return plugins
+
+
+def run_rule_plugins(skill_dir: str, result: "AuditResult") -> None:
+    for plugin in load_rule_plugins():
+        if isinstance(plugin, tuple):
+            _, name, message = plugin
+            result.add(
+                "A0", "warning", f"rules/{name}",
+                f"规则插件加载失败：{message}",
+                "修好插件或删掉它；加载失败的规则不会执行，看起来像通过",
+            )
+            continue
+        try:
+            issues = plugin.check(skill_dir)
+        except Exception as exc:  # noqa: BLE001
+            result.add(
+                "A0", "warning", f"rules/{plugin.CODE}",
+                f"规则 {plugin.CODE} 执行出错：{type(exc).__name__}: {exc}",
+                "这是规则本身的缺陷；修好前它不会报告任何问题",
+            )
+            continue
+        for location, message, advice in issues or []:
+            if _plugin_issue_exempt(skill_dir, plugin.CODE, location):
+                continue
+            result.add(plugin.CODE, plugin.SEVERITY, location, message, advice)
+
+
+def _plugin_issue_exempt(skill_dir: str, code: str, location: str) -> bool:
+    """Honour `audit:ignore A16` on the line a plugin points at.
+
+    A rule that scans prose will eventually match the sentence that documents
+    the rule. Supporting the same exemption as A8/A9 keeps the author from
+    having to contort the wording, and keeps the mechanism uniform.
+    """
+    if ":" not in location:
+        return False
+    name, _, lineno = location.rpartition(":")
+    if not lineno.isdigit():
+        return False
+    path = os.path.join(skill_dir, name)
+    if not os.path.isfile(path):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return False
+    exempt = ignored_lines(text)
+    line = int(lineno)
+    skip = exempt.get(line, set())
+    return code in skip or "ALL" in skip
 
 
 def ignored_lines(text: str) -> dict[int, set[str]]:
@@ -414,6 +515,8 @@ def audit_skill(skill_dir: str, run_dynamic: bool = False) -> AuditResult:
     # A13: flags printed in SKILL.md must exist in the script's argparse.
     for code, severity, location, message in dynamic.undocumented_flags(skill_dir, content):
         result.add(code, severity, location, message, "改文档或改脚本，两者必须一致")
+
+    run_rule_plugins(skill_dir, result)
 
     if run_dynamic:
         results, problems = dynamic.smoke_scripts(skill_dir, content)

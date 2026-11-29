@@ -22,3 +22,6 @@ output/
 *.png
 *.wav
 .oracle/
+_sk.json
+
+!docs/shots/*.png

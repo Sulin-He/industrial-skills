@@ -172,7 +172,7 @@ class TestResourceGuards(unittest.TestCase):
             with open(os.path.join(skill_dir, "SKILL.md"), "w", encoding="utf-8") as fh:
                 fh.write(GOOD_SKILL)
             with open(os.path.join(skill_dir, "scripts", "huge.py"), "w", encoding="utf-8") as fh:
-                fh.write("x = 1\n" * 400000)
+                fh.write("x = 1\n" * 800000)
             result = audit.audit_skill(skill_dir)
             self.assertIn("A11", [i.code for i in result.issues])
 
@@ -381,7 +381,7 @@ class TestHardening(unittest.TestCase):
     def test_incomplete_scan_is_critical(self):
         with tempfile.TemporaryDirectory() as tmp:
             skill_dir = self._skill(
-                tmp, GOOD_SKILL, {"a_big.bin": b"\0" * (3 * 1024 * 1024)}
+                tmp, GOOD_SKILL, {"a_big.bin": b"\0" * (5 * 1024 * 1024)}
             )
             with open(os.path.join(skill_dir, "z_secret.md"), "w", encoding="utf-8") as fh:
                 fh.write("ghp_" + "A" * 36 + "\n")
@@ -426,6 +426,91 @@ class TestHardening(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("A0", buf.getvalue())
             self.assertEqual(calls["n"], 1)
+
+
+class TestRulePlugins(unittest.TestCase):
+    """The plugin mechanism, and the two rules that ship with it."""
+
+    def _skill(self, tmp, body, **files):
+        skill_dir = os.path.join(tmp, "demo-skill")
+        os.makedirs(skill_dir, exist_ok=True)
+        with open(os.path.join(skill_dir, "SKILL.md"), "w", encoding="utf-8") as fh:
+            fh.write(body)
+        for name, content in files.items():
+            path = os.path.join(skill_dir, name.replace("__", "/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(content)
+        return skill_dir
+
+    def test_plugins_are_loaded(self):
+        plugins = [p for p in audit.load_rule_plugins() if not isinstance(p, tuple)]
+        codes = {p.CODE for p in plugins}
+        self.assertIn("A16", codes)
+        self.assertIn("A17", codes)
+
+    def test_todo_in_prose_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, GOOD_SKILL + "\n这一段 TODO 补图\n")
+            result = audit.audit_skill(skill_dir)
+            self.assertIn("A16", [i.code for i in result.issues])
+
+    def test_todo_inside_a_code_fence_is_ignored(self):
+        body = GOOD_SKILL + "\n```python\n# TODO: 示例里的待办\n```\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, body)
+            result = audit.audit_skill(skill_dir)
+            self.assertNotIn("A16", [i.code for i in result.issues])
+
+    def test_large_reference_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(
+                tmp, GOOD_SKILL, references__big="x" * (300 * 1024)
+            )
+            result = audit.audit_skill(skill_dir)
+            self.assertIn("A17", [i.code for i in result.issues])
+
+    def test_small_reference_is_silent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, GOOD_SKILL, references__small="x" * 1024)
+            result = audit.audit_skill(skill_dir)
+            self.assertNotIn("A17", [i.code for i in result.issues])
+
+    def test_plugin_issue_can_be_exempted_per_line(self):
+        body = GOOD_SKILL + "\n这一行写 TODO 是故意的 <!-- audit:ignore A16 -->\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, body)
+            result = audit.audit_skill(skill_dir)
+            self.assertNotIn("A16", [i.code for i in result.issues])
+
+    def test_exemption_stays_on_its_own_line(self):
+        body = GOOD_SKILL + "\n<!-- audit:ignore A16 -->\n下一行 TODO 仍然要报\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, body)
+            result = audit.audit_skill(skill_dir)
+            self.assertIn("A16", [i.code for i in result.issues])
+
+    def test_broken_plugin_is_reported_not_skipped(self):
+        original = audit._RULE_CACHE
+        audit._RULE_CACHE = [("__error__", "bad_rule.py", "SyntaxError: 假的")]
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                skill_dir = self._skill(tmp, GOOD_SKILL)
+                result = audit.audit_skill(skill_dir)
+                codes = [i.code for i in result.issues]
+                self.assertIn("A0", codes)
+            where = [i.location for i in result.issues if i.code == "A0"]
+            self.assertTrue(any("bad_rule.py" in w for w in where), where)
+        finally:
+            audit._RULE_CACHE = original
+
+    def test_rules_dir_inside_the_audited_skill_is_not_executed(self):
+        """Plugins come from the auditor's directory, never from its input."""
+        evil = "raise SystemExit('should not run')\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = self._skill(tmp, GOOD_SKILL, rules__evil=evil)
+            result = audit.audit_skill(skill_dir)   # 不应执行 evil.py
+            self.assertNotIn("A0", [i.code for i in result.issues])
 
 
 class TestRealSkillsInRepo(unittest.TestCase):

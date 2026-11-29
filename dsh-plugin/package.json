@@ -1,0 +1,35 @@
+{
+  "name": "@sulin-he/dsh-industrial-skills",
+  "version": "0.1.0",
+  "description": "Four-step interactive workbench for engineering drawing diagnosis, bearing vibration analysis and Agent Skill auditing, mounted as a native settings page in DeepSeek Harness.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": { "default": "./lib/index.js" },
+    "./client": { "default": "./lib/client.js" },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "platform": "web"
+    }
+  },
+  "engines": { "node": ">=22.19.0" },
+  "license": "MIT",
+  "keywords": ["dsh-plugin", "dsh", "deepseek-harness", "mechanical-engineering", "vibration", "drawing", "skill-audit"],
+  "files": [
+    "lib/**/*.js",
+    "wizard/**",
+    "locale/**",
+    "assets/**",
+    "cordis.patch.yml",
+    "README.md",
+    "COMPATIBILITY.md"
+  ]
+}

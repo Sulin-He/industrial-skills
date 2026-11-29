@@ -131,3 +131,30 @@ class TestCliExitCodes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRetrievalQuality(unittest.TestCase):
+    """Guard the retrieval floor.
+
+    Query each entry with its own title and check where it lands. Substring
+    matching on symptoms cannot separate entries that describe the same feature
+    (SE-03 and SE-11 are both about cutting-plane symbols), so the floor is a
+    measurable compromise rather than a perfect score.
+    """
+
+    def test_self_hit_rate(self):
+        data = drawing.load_knowledge()
+        entries = data["errors"]
+        top1 = top3 = 0
+        misses = []
+        for entry in entries:
+            hits = drawing.diagnose(entry["title"], data, top_k=3, min_score=0.0)
+            ids = [h["entry"]["id"] for h in hits[:3]]
+            if ids and ids[0] == entry["id"]:
+                top1 += 1
+            else:
+                misses.append((entry["id"], ids[:2]))
+            if entry["id"] in ids:
+                top3 += 1
+        self.assertGreaterEqual(top1, 50, f"首位命中下降：{top1}/{len(entries)}，例如 {misses[:5]}")
+        self.assertGreaterEqual(top3, 54, f"前三命中下降：{top3}/{len(entries)}")

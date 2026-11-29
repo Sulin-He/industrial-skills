@@ -1,0 +1,6 @@
+{
+  "title": "Industrial Workbench",
+  "description": "Three dependency-free engineering tools in a four-step wizard: pick a tool, fill parameters, run a local preflight, then view results.",
+  "open": "Open the four-step wizard",
+  "note": "All computation happens locally in your browser. Nothing is uploaded."
+}

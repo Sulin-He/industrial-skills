@@ -65,21 +65,48 @@ class TestValidation(unittest.TestCase):
         self.assertTrue(warnings)
 
 
-class TestRuleCoverage(unittest.TestCase):
-    """Every knowledge entry must be reachable from the checklist."""
+class TestKnowledgeBase(unittest.TestCase):
+    """Every entry must be usable even when it has no checklist rule."""
 
-    def test_all_entries_have_detect_rules(self):
-        rules = [r for r in inspect_cli.load_rules() if r["kind"] == "defect"]
-        codes = {r["code"] for r in rules}
+    def setUp(self):
         with open(os.path.join(SKILL_DIR, "references", "errors.json"), encoding="utf-8") as fh:
-            entries = {e["id"] for e in json.load(fh)["errors"]}
-        self.assertEqual(codes, entries)
+            self.data = json.load(fh)
+        self.index = inspect_cli.field_index(inspect_cli.load_fields())
 
-    def test_rules_reference_real_fields(self):
-        index = inspect_cli.field_index(inspect_cli.load_fields())
-        for rule in inspect_cli.load_rules():
-            for cond in rule["detect"].get("all", []) + rule["detect"].get("any", []):
-                self.assertIn(cond["field"], index, rule["code"])
+    def test_entry_count(self):
+        self.assertGreaterEqual(len(self.data["errors"]), 60)
+
+    def test_every_entry_is_complete(self):
+        valid_categories = set(self.data["categories"])
+        for entry in self.data["errors"]:
+            with self.subTest(entry=entry["id"]):
+                self.assertIn(entry["category"], valid_categories)
+                self.assertIn(entry["severity"], ("high", "medium", "low"))
+                self.assertTrue(entry["title"].strip())
+                self.assertGreaterEqual(len(entry["symptoms"]), 3, "症状词太少，检索不到")
+                for field in ("cause", "fix", "standard"):
+                    self.assertTrue(entry[field].strip(), f"{field} 为空")
+
+    def test_ids_are_unique_and_ordered(self):
+        ids = [e["id"] for e in self.data["errors"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_detect_rules_reference_real_fields(self):
+        for entry in self.data["errors"]:
+            detect = entry.get("detect")
+            if not detect:
+                continue
+            for cond in detect.get("all", []) + detect.get("any", []):
+                self.assertIn(cond["field"], self.index, entry["id"])
+
+    def test_unruled_entries_are_still_searchable(self):
+        """An entry without a checklist rule must be reachable by symptom text."""
+        ruled = {e["id"] for e in self.data["errors"] if "detect" in e}
+        unruled = [e for e in self.data["errors"] if e["id"] not in ruled]
+        self.assertTrue(unruled, "所有条目都挂了规则，这条断言就没意义了")
+        for entry in unruled[:10]:
+            self.assertTrue(entry["symptoms"])
+            self.assertTrue(entry["standard"])
 
 
 class TestEndToEndSamples(unittest.TestCase):

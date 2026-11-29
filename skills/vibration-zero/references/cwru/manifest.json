@@ -18,6 +18,7 @@
       "fault": "normal",
       "fault_size_in": null,
       "rpm": 1796,
+      "rpm_source": "file",
       "cwru_label": "Normal_0",
       "slices": [
         {
@@ -39,12 +40,41 @@
       ]
     },
     {
+      "id": "98_normal",
+      "source_file": "98.mat",
+      "variable": "X098_DE_time",
+      "fault": "normal",
+      "fault_size_in": null,
+      "rpm": 1797,
+      "rpm_source": "assumed",
+      "cwru_label": "Normal_1",
+      "slices": [
+        {
+          "file": "98_normal_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "98_normal_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "98_normal_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "98_normal_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
       "id": "105_inner",
       "source_file": "105.mat",
       "variable": "X105_DE_time",
       "fault": "inner",
       "fault_size_in": 0.007,
       "rpm": 1797,
+      "rpm_source": "file",
       "cwru_label": "IR007_0",
       "slices": [
         {
@@ -66,55 +96,57 @@
       ]
     },
     {
-      "id": "118_ball",
-      "source_file": "118.mat",
-      "variable": "X118_DE_time",
-      "fault": "ball",
+      "id": "106_inner",
+      "source_file": "106.mat",
+      "variable": "X106_DE_time",
+      "fault": "inner",
       "fault_size_in": 0.007,
-      "rpm": 1796,
-      "cwru_label": "B007_0",
+      "rpm": 1772,
+      "rpm_source": "file",
+      "cwru_label": "IR007_1",
       "slices": [
         {
-          "file": "118_ball_s0.txt",
+          "file": "106_inner_s0.txt",
           "offset": 20000
         },
         {
-          "file": "118_ball_s1.txt",
+          "file": "106_inner_s1.txt",
           "offset": 30000
         },
         {
-          "file": "118_ball_s2.txt",
+          "file": "106_inner_s2.txt",
           "offset": 40000
         },
         {
-          "file": "118_ball_s3.txt",
+          "file": "106_inner_s3.txt",
           "offset": 50000
         }
       ]
     },
     {
-      "id": "130_outer",
-      "source_file": "130.mat",
-      "variable": "X130_DE_time",
-      "fault": "outer",
+      "id": "108_inner",
+      "source_file": "108.mat",
+      "variable": "X108_DE_time",
+      "fault": "inner",
       "fault_size_in": 0.007,
-      "rpm": 1796,
-      "cwru_label": "OR007@6_0",
+      "rpm": 1721,
+      "rpm_source": "file",
+      "cwru_label": "IR007_3",
       "slices": [
         {
-          "file": "130_outer_s0.txt",
+          "file": "108_inner_s0.txt",
           "offset": 20000
         },
         {
-          "file": "130_outer_s1.txt",
+          "file": "108_inner_s1.txt",
           "offset": 30000
         },
         {
-          "file": "130_outer_s2.txt",
+          "file": "108_inner_s2.txt",
           "offset": 40000
         },
         {
-          "file": "130_outer_s3.txt",
+          "file": "108_inner_s3.txt",
           "offset": 50000
         }
       ]
@@ -126,6 +158,7 @@
       "fault": "inner",
       "fault_size_in": 0.014,
       "rpm": 1796,
+      "rpm_source": "file",
       "cwru_label": "IR014_0",
       "slices": [
         {
@@ -147,12 +180,69 @@
       ]
     },
     {
+      "id": "118_ball",
+      "source_file": "118.mat",
+      "variable": "X118_DE_time",
+      "fault": "ball",
+      "fault_size_in": 0.007,
+      "rpm": 1796,
+      "rpm_source": "file",
+      "cwru_label": "B007_0",
+      "slices": [
+        {
+          "file": "118_ball_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "118_ball_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "118_ball_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "118_ball_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "119_ball",
+      "source_file": "119.mat",
+      "variable": "X119_DE_time",
+      "fault": "ball",
+      "fault_size_in": 0.007,
+      "rpm": 1772,
+      "rpm_source": "file",
+      "cwru_label": "B007_1",
+      "slices": [
+        {
+          "file": "119_ball_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "119_ball_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "119_ball_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "119_ball_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
       "id": "185_ball",
       "source_file": "185.mat",
       "variable": "X185_DE_time",
       "fault": "ball",
       "fault_size_in": 0.014,
       "rpm": 1796,
+      "rpm_source": "file",
       "cwru_label": "B014_0",
       "slices": [
         {
@@ -174,12 +264,125 @@
       ]
     },
     {
+      "id": "186_ball",
+      "source_file": "186.mat",
+      "variable": "X186_DE_time",
+      "fault": "ball",
+      "fault_size_in": 0.014,
+      "rpm": 1772,
+      "rpm_source": "file",
+      "cwru_label": "B014_1",
+      "slices": [
+        {
+          "file": "186_ball_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "186_ball_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "186_ball_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "186_ball_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "130_outer",
+      "source_file": "130.mat",
+      "variable": "X130_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.007,
+      "rpm": 1796,
+      "rpm_source": "file",
+      "cwru_label": "OR007@6_0",
+      "slices": [
+        {
+          "file": "130_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "130_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "130_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "130_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "131_outer",
+      "source_file": "131.mat",
+      "variable": "X131_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.007,
+      "rpm": 1773,
+      "rpm_source": "file",
+      "cwru_label": "OR007@6_1",
+      "slices": [
+        {
+          "file": "131_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "131_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "131_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "131_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "144_outer",
+      "source_file": "144.mat",
+      "variable": "X144_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.007,
+      "rpm": 1797,
+      "rpm_source": "file",
+      "cwru_label": "OR007@3_0",
+      "slices": [
+        {
+          "file": "144_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "144_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "144_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "144_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
       "id": "197_outer",
       "source_file": "197.mat",
       "variable": "X197_DE_time",
       "fault": "outer",
       "fault_size_in": 0.014,
       "rpm": 1796,
+      "rpm_source": "file",
       "cwru_label": "OR014@6_0",
       "slices": [
         {
@@ -196,6 +399,34 @@
         },
         {
           "file": "197_outer_s3.txt",
+          "offset": 50000
+        }
+      ]
+    },
+    {
+      "id": "198_outer",
+      "source_file": "198.mat",
+      "variable": "X198_DE_time",
+      "fault": "outer",
+      "fault_size_in": 0.014,
+      "rpm": 1772,
+      "rpm_source": "file",
+      "cwru_label": "OR014@6_1",
+      "slices": [
+        {
+          "file": "198_outer_s0.txt",
+          "offset": 20000
+        },
+        {
+          "file": "198_outer_s1.txt",
+          "offset": 30000
+        },
+        {
+          "file": "198_outer_s2.txt",
+          "offset": 40000
+        },
+        {
+          "file": "198_outer_s3.txt",
           "offset": 50000
         }
       ]

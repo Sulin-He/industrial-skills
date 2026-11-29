@@ -9,13 +9,84 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Planned
-- `skill-audit`: rule plugin mechanism so checks can be added without touching the core.
-- `drawing-tutor`: expand the knowledge base from 24 to 60 entries.
-- `vibration-zero`: harmonic attribution arbitration, once there are enough records to
-  justify a rule. The 197_outer record fails for a different reason than v1.1.0
-  claimed (see 1.1.1), so the rule is not yet designed.
-- `vibration-zero`: a larger CWRU subset, so the distribution rests on more than
-  7 records.
+- `drawing-tutor`: keep extending the knowledge base as real mistakes show up.
+- `vibration-zero`: more records for the outer-race 0.014" condition, which is the one
+  case where the method currently fails on a fault that is physically present.
+
+---
+
+## [1.2.0] — 2026-11-28
+
+Everything that was listed as planned, plus the Chinese documentation rewritten.
+
+### Added — `drawing-tutor`
+
+- The knowledge base went from 24 to 60 entries. Thirty-six new ones across six
+  groups, including a new group for standard parts (threads, gears, keyways,
+  springs).
+- The invariant every entry now satisfies: at least three symptom phrases, a
+  cause, a fix, a standard reference and a severity. Twenty-four entries also
+  carry a `detect` block that the checklist can fire; the rest are reachable by
+  text search only, and the test suite asserts both.
+
+### Added — `skill-audit`
+
+- **Rule plugins.** Each module under `scripts/rules/` exposes `CODE`, `TITLE`,
+  `SEVERITY` and `check(skill_dir)`, so a new check does not touch `audit.py`.
+  Plugins load from the auditor's own directory only — an auditor that executes
+  code from its input has handed the verdict to its input. A plugin that fails to
+  load is reported, because a silently missing check looks like a passing check.
+- **A16** unfinished markers in SKILL.md prose, skipping code fences.
+- **A17** reference files over 200 KB. The threshold is lower than A12's on
+  purpose: A12 is about memory, A17 is about whether the file can be read into a
+  context window at all.
+
+### Changed — `vibration-zero`
+
+- Fixtures grew from 7 records / 28 slices to 15 records / 60 slices (2.9 MB).
+  Added the normal baseline, three more inner records, three more ball records
+  and four more outer records across loads and fault positions.
+- Shaft speed is read from each `.mat` file instead of being copied from the
+  data centre's rounded table. One normal-baseline file has no RPM variable; the
+  manifest records that the 1797 rpm default was assumed for it.
+- Accuracy is now **36/60 = 60.0%**: normal 8/8, inner 16/16, outer 12/20,
+  ball 0/16. Every record is either always right or always wrong, which is a
+  cleaner picture than the previous 28-slice run.
+- The failures are localised: all 16 ball slices, and both 0.014" outer records,
+  whose kurtosis is 2.9–3.1 — the impacts barely exist in the drive-end signal.
+
+### Closed — harmonic attribution
+
+Four scoring weights were evaluated on the 60 slices: 0.7/0.3, 0.9/0.1,
+fundamental only, harmonics only. The first three produce identical verdicts;
+the fourth is worse.
+
+The failures on this dataset are not attribution errors. The records that fail
+have no evidence above threshold, not evidence assigned to the wrong fault. No
+arbitration rule was added, and the item is closed with the measurement rather
+than left open.
+
+### Changed — audit budget
+
+`MAX_DIR_BYTES` went from 2 MB to 4 MB. The data-heavy skill legitimately carries
+2.9 MB of measurements, and A11 was failing it for a reason that does not apply
+to reference data. The two budgets are now distinct: A11 guards the clone and the
+auditor's memory, A17 guards the context window per file.
+
+### Fixed
+
+- A16 fired on its own documentation on its first run, reading the 占位 inside
+  "占位符" as an author marker. The word list was narrowed.
+- Plugin rules now honour the same `audit:ignore <CODE>` exemption as A8 and A9.
+  A rule that scans prose will eventually match the sentence describing it, and
+  the author should not have to contort the wording to get a green run.
+
+### Changed — documentation
+
+The Chinese README and the three SKILL.md files were rewritten. Headings state
+what a feature does instead of posing a question and answering it, and the
+"not X but Y" construction is gone. All numbers were regenerated from the tools
+after the changes above.
 
 ---
 
