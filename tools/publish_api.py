@@ -131,8 +131,22 @@ def publish_main(tok):
     remote_tree = api("GET", f"/repos/{REPO}/git/commits/{remote_sha}", tok=tok)["tree"]["sha"]
     print(f"远端 main: {remote_sha[:8]} | tree: {remote_tree[:8]}")
 
-    # 只上传与远端 tree 有差异的文件，其余靠 base_tree 继承
-    diff = git("diff", "--raw", "-z", remote_sha, "HEAD")
+    # API 创建的 commit 不在本地对象库里，不能直接拿它做 diff 基准。
+    # 沿父提交链往回走，找到本地存在的那个共同祖先。
+    ancestor = remote_sha
+    for _ in range(30):
+        try:
+            git("cat-file", "-e", ancestor + "^{commit}")
+            break
+        except RuntimeError:
+            parents = api("GET", f"/repos/{REPO}/git/commits/{ancestor}", tok=tok).get("parents", [])
+            if not parents:
+                raise RuntimeError("找不到本地已有的共同祖先")
+            ancestor = parents[0]["sha"]
+    print("本地共同祖先:", ancestor[:8])
+
+    # 以这个祖先为基准取全部变更；base_tree 用当前远端 tree，重复条目是幂等的。
+    diff = git("diff", "--raw", "-z", ancestor, "HEAD")
     parts = diff.split("\0")
     files, seen = [], set()
     i = 0
