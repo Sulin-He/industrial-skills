@@ -1,8 +1,12 @@
-# 发布方案（A、B 已执行，C、D 待决定）
+# 发布方案（A、B 已完成；C、D 决定不做）
 
 本文只给判据和代价，不替你拍板。**已执行**：主仓库 `Sulin-He/industrial-skills` 推送至 `ff3ffbaa`；独立插件仓库 `Sulin-He/dsh-industrial-skills` 创建并带 `dsh-plugin` topic。两次发布均校验 API 身份为 `Sulin-He`，仓库 owner 也是 `Sulin-He`。
 
-**未执行**：`npm publish`（需要本人登录 npm）、awesome 目录收录 PR。
+**决定不做**：`npm publish` 与 awesome 目录收录 PR。
+
+理由（2026-11-29）：`www.npmjs.com` 被 Cloudflare 人机验证拦住，注册与建令牌都需要换网络或走命令行注册；而 npm 在这里只是**分发渠道**，不是插件运行的前提。已发布的 GitHub 仓库带 `dsh-plugin` topic，社区目录靠抓取 GitHub 仓库做静态校验，不依赖 npm。不发 npm 的唯一损失是市场卡片上少一条「一键安装命令」，用户改用一行源码安装命令即可。为一条便利命令去注册账号、占用不可撤回的包名，不划算。
+
+npm 公开包发布本身免费（npmjs.com Products：$7/月是 Pro/Teams 的私有包与团队权限），卡住的是网络，不是费用。若日后想补，步骤仍在 `docs/npm-login-guide.html`，发布脚本是 `tools/npm_publish.py`。
 
 ## 一、现状
 
