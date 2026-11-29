@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm 登录指引 · 工业工具台发布</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1a1d21;--muted:#5c6570;--line:#e2e6eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--chip:#eef2f7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:26px 28px}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  main{max-width:880px;margin:0 auto;padding:24px 28px 70px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  .card p{margin:8px 0;font-size:14px}
+  .status{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+  @media(max-width:700px){.status{grid-template-columns:1fr}}
+  .st{background:var(--chip);border-radius:8px;padding:12px;font-size:13px}
+  .st b{display:block;font-size:14px;margin-bottom:3px}
+  .st.done{border-left:3px solid var(--ok)}
+  .st.todo{border-left:3px solid var(--warn)}
+  .step{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line)}
+  .step:last-child{border-bottom:0}
+  .n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:14px;flex:none;font-weight:600}
+  .body{flex:1}
+  .body b{font-size:15px}
+  .body .d{color:var(--muted);font-size:13.5px;margin-top:3px}
+  a.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:9px 16px;border-radius:7px;font-size:14px;margin:8px 8px 0 0}
+  a.btn:hover{background:#1d4ed8}
+  a.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--line)}
+  pre{background:#1e293b;color:#e2e8f0;border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.6 ui-monospace,Consolas,monospace;margin:10px 0 0}
+  button.copy{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer;margin-top:6px}
+  button.copy:hover{border-color:var(--accent)}
+  .warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;font-size:13.5px;color:#78350f;margin-top:12px}
+  .ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px;font-size:13.5px;color:#14532d}
+  code{background:var(--chip);padding:1px 6px;border-radius:4px;font-size:13px}
+  ul{margin:8px 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
+  li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>npm 登录指引</h1>
+  <p class="sub">只差这一处。GitHub 已用 <b>Sulin-He</b> 身份发布完成，DSH 插件市场靠 topic 自动收录，都不需要你再登录。</p>
+</div></header>
+<main>
+
+<div class="card">
+  <h2>现在的状态</h2>
+  <div class="status">
+    <div class="st done"><b>GitHub 发布</b>已完成，两个公开仓库 owner 都是 Sulin-He</div>
+    <div class="st done"><b>插件市场收录条件</b>已铺好，<code>dsh-plugin</code> topic 已设置</div>
+    <div class="st todo"><b>npm 一键安装</b>未登录，需要你本人操作</div>
+  </div>
+  <p style="margin-top:12px">本机 npm 版本 10.9.7，当前 registry 是 <code>npmmirror.com</code>（国内镜像，不能发布），登录态为空。</p>
+</div>
+
+<div class="card">
+  <h2>推荐路径：网页登录 + 建一个发布令牌</h2>
+  <p>全程在浏览器里点，不需要背命令。建令牌而不是用密码，是为了避开两步验证，发布时不会卡住。</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <div class="body">
+      <b>打开 npm 官网并登录</b>
+      <div class="d">如果还没有账号，点 Sign Up 用邮箱注册，验证邮件后回来。已经有账号就直接 Sign In。</div>
+      <a class="btn" href="https://www.npmjs.com/" target="_blank" rel="noopener">打开 npmjs.com</a>
+      <a class="btn ghost" href="https://www.npmjs.com/signup" target="_blank" rel="noopener">没有账号？点这里注册</a>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <div class="body">
+      <b>进入 Access Tokens 页面</b>
+      <div class="d">右上角头像 → <b>Access Tokens</b> → <b>Generate New Token</b>。也可以直接点下面这个链接。</div>
+      <a class="btn ghost" href="https://www.npmjs.com/settings/tokens" target="_blank" rel="noopener">直接打开令牌设置</a>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">3</div>
+    <div class="body">
+      <b>选 Classic Token → Automation</b>
+      <div class="d">类型一定选 <b>Automation</b>：它专用于命令行发布，会绕过两步验证。名字随意，例如 <code>dsh-publish</code>。生成后页面只显示一次令牌，立刻复制。</div>
+      <ul>
+        <li>不要选 Publish / Read-only 以外的其它类型</li>
+        <li>不要把令牌发到聊天里、不要提交到 Git、不要截图外传</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">4</div>
+    <div class="body">
+      <b>把令牌放到本机</b>
+      <div class="d">打开开始菜单搜「PowerShell」或「终端」，粘贴下面这条，把 <code>粘贴你的令牌</code> 换成刚才复制的内容，回车。窗口不会显示任何成功提示，属正常。</div>
+      <pre id="cmd1">npm config set //registry.npmjs.org/:_authToken 粘贴你的令牌 --registry=https://registry.npmjs.org</pre>
+      <button class="copy" data-src="cmd1">复制这条命令</button>
+      <div class="d" style="margin-top:8px">这一步只写本机的 <code>~/.npmrc</code>，不会改你的全局 npm 源，也不动任何项目文件。</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">5</div>
+    <div class="body">
+      <b>回来告诉我一声</b>
+      <div class="d">我会先跑 <code>npm whoami --registry=https://registry.npmjs.org</code> 确认身份确实是你的账号，再执行发布并回报包名与版本。你不用自己敲发布命令。</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>另一条路径：浏览器授权登录</h2>
+  <p>如果你不想手动建令牌，也可以只跑一条命令，npm 会打开浏览器让你点授权：</p>
+  <pre id="cmd2">npm login --registry=https://registry.npmjs.org</pre>
+  <button class="copy" data-src="cmd2">复制这条命令</button>
+  <div class="warn">这条路径要求账号没开强制两步验证；开了的话发布时会再要一个动态码，容易卡住。所以更推荐上面的 Automation 令牌路径。</div>
+</div>
+
+<div class="card">
+  <h2>安全边界</h2>
+  <ul>
+    <li>令牌只存本机 <code>~/.npmrc</code>，我不会把它写进仓库、日志或回复。</li>
+    <li>发布脚本 <code>tools/publish_api.py</code> 里的 GitHub 凭据来自 git credential helper，同样只在内存里使用。</li>
+    <li>发布前会再跑一次 <code>tools/preflight_plugin.py</code> 的 29 项体检，并确认 <code>npm whoami</code> 是你的账号。</li>
+    <li>包名 <code>@sulin-he/dsh-industrial-skills</code> 一旦发布就永久占用，版本 0.1.0 不可覆盖重发。</li>
+  </ul>
+  <div class="ok">完成后我来做验证与发布，你只需要告诉我「登录好了」。</div>
+</div>
+
+</main>
+<script>
+  document.querySelectorAll('button.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = document.getElementById(b.dataset.src).textContent;
+      navigator.clipboard.writeText(t).then(function () {
+        b.textContent = '已复制';
+        setTimeout(function () { b.textContent = '复制这条命令'; }, 1500);
+      });
+    });
+  });
+</script>
+</body>
+</html>
