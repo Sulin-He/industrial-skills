@@ -201,6 +201,10 @@ A16 上线第一次运行就误报了自己，把"占位符"里的"占位"当成
 
 发布方案见 [docs/PUBLISH-PLAN.md](docs/PUBLISH-PLAN.md)。
 
+**作者：[Sulin-He](https://github.com/Sulin-He)** · MIT · 发布于 2026-11-29
+
+DeepSeek Harness 原生插件在独立仓库 **[Sulin-He/dsh-industrial-skills](https://github.com/Sulin-He/dsh-industrial-skills)**（已带 `dsh-plugin` topic，供社区市场自动收录）。从源码安装：`dsh plugin --profile web add file:./dsh-plugin`。
+
 ## 在 Agent 宿主里使用
 
 三个工具的接入方式不同，取决于宿主认什么：

@@ -1,13 +1,15 @@
-# 发布方案（待你决定，未执行）
+# 发布方案（A、B 已执行，C、D 待决定）
 
-本文只给判据和代价，不替你拍板。**当前没有任何东西被推到 GitHub 或插件市场**，所有成果都在本地提交里。
+本文只给判据和代价，不替你拍板。**已执行**：主仓库 `Sulin-He/industrial-skills` 推送至 `ff3ffbaa`；独立插件仓库 `Sulin-He/dsh-industrial-skills` 创建并带 `dsh-plugin` topic。两次发布均校验 API 身份为 `Sulin-He`，仓库 owner 也是 `Sulin-He`。
+
+**未执行**：`npm publish`（需要本人登录 npm）、awesome 目录收录 PR。
 
 ## 一、现状
 
 | 项 | 状态 |
 |---|---|
-| 本地 `HEAD` | 待推送提交若干，工作树干净 |
-| 远端 `origin/main` | `dc1a021`（还是 v1.1.1） |
+| 主仓库远端 | `ff3ffbaa`，公开，owner `Sulin-He` |
+| 插件仓库 | `a847da6e`，公开，`dsh-plugin` topic 已设置 |
 | GitHub 网络 | 2026-11-28 晚曾连接失败；`api.github.com` 与 `codeload.github.com` 可用，`git push` 走 HTTPS 曾被重置 |
 | 插件体检 | `python tools/preflight_plugin.py` → 29/29 通过 |
 | 插件包体积 | 98 KB |

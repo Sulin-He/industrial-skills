@@ -285,6 +285,10 @@ never imported at runtime.
 
 ---
 
+**Author: [Sulin-He](https://github.com/Sulin-He)** · MIT · Released 2026-11-29
+
+The native DeepSeek Harness plugin lives in its own repository: **[Sulin-He/dsh-industrial-skills](https://github.com/Sulin-He/dsh-industrial-skills)** (`dsh-plugin` topic, auto-discovered by community marketplaces). Install from source with `dsh plugin --profile web add file:./dsh-plugin`.
+
 ## Four-step wizard and DSH plugin
 
 Open `web/wizard.html` by double-click. Four steps: pick a tool, fill parameters with defaults and inline validation, pass a local preflight gate, then read the result with copy and re-run. `dsh-plugin/` is the native DeepSeek Harness Web UI plugin that mounts the same wizard as a settings page.

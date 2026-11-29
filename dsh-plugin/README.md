@@ -6,6 +6,8 @@
 
 ## 安装
 
+本仓库由 [Sulin-He](https://github.com/Sulin-He) 发布，MIT 许可。
+
 前置：Node.js >= 22.19，已装 dsh 命令行。
 
 ```bash
@@ -19,9 +21,9 @@ dsh web
 ## 从源码调试
 
 ```bash
-git clone https://github.com/Sulin-He/industrial-skills.git
-cd industrial-skills/dsh-plugin
-dsh plugin --profile web add file:./dsh-plugin
+git clone https://github.com/Sulin-He/dsh-industrial-skills.git
+cd dsh-industrial-skills
+dsh plugin --profile web add file:.
 ```
 
 `dsh plugin add` 会读本包 `dsh.bundle.patch`，自动把插件行加进 profile，不需要手改 `cordis.patch.yml`。
