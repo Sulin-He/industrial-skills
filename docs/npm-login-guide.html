@@ -44,7 +44,7 @@
 <body>
 <header><div class="wrap">
   <h1>npm 登录指引</h1>
-  <p class="sub">只差这一处。GitHub 已用 <b>Sulin-He</b> 身份发布完成，DSH 插件市场靠 topic 自动收录，都不需要你再登录。</p>
+  <p class="sub">只差这一处。GitHub 已用 <b>Sulin-He</b> 身份发布完成，DSH 插件市场靠 topic 自动收录，都不需要你再登录。网页被拦时看下面「首选」那一节。</p>
 </div></header>
 <main>
 
@@ -55,11 +55,35 @@
     <div class="st done"><b>插件市场收录条件</b>已铺好，<code>dsh-plugin</code> topic 已设置</div>
     <div class="st todo"><b>npm 一键安装</b>未登录，需要你本人操作</div>
   </div>
-  <p style="margin-top:12px">本机 npm 版本 10.9.7，当前 registry 是 <code>npmmirror.com</code>（国内镜像，不能发布），登录态为空。</p>
+  <p style="margin-top:12px">本机 npm 10.9.7，当前 registry 是 <code>npmmirror.com</code>（国内镜像，不能发布），登录态为空。</p>
+  <div class="warn"><b>你刚才遇到的「访问暂时受限」不是操作错了。</b>实测（2026-11-29）：<code>www.npmjs.com</code> 返回 403 / Cloudflare「Just a moment…」挑战，而 <code>registry.npmjs.org</code> 返回 200、<code>npm ping</code> 正常 PONG。被拦的只是网页，命令行走的 registry API 是另一个入口。<br>
+  依据：npm v10 官方 <code>npm-login</code> 文档（<code>--auth-type=legacy</code> 从提示读用户名密码）；DSH 插件作者 2026-10-13 的发布手册记录了同样的国内 IP 拦截与「用 <code>adduser</code> 走 registry 注册」解法。</div>
 </div>
 
 <div class="card">
-  <h2>推荐路径：网页登录 + 建一个发布令牌</h2>
+  <h2>首选：绕开网页，用 registry 注册 / 登录</h2>
+  <p>一条命令即可，<b>不需要打开任何网页</b>。它会依次提示你输入 <b>用户名、密码、邮箱</b>，全部由你本人填，成功后自动把令牌写进本机 <code>~/.npmrc</code>。这是交互式问答，不是黑屏脚本。</p>
+  <pre id="cmd0">npm adduser --auth-type=legacy --registry=https://registry.npmjs.org</pre>
+  <button class="copy" data-src="cmd0">复制这条命令</button>
+  <ul>
+    <li>没有 npm 账号就用它注册；已经有账号也可用它登录，提示照样是用户名 / 密码 / 邮箱。</li>
+    <li>邮箱会公开在包元数据里，用你自己的常用邮箱。</li>
+    <li>密码输入时屏幕不显示字符，属正常。别把密码发到聊天里。</li>
+    <li>如果这条被拒，先别反复试——换下面的手机热点路径。</li>
+  </ul>
+  <div class="ok">完成后回来告诉我，我会先跑 <code>npm whoami</code> 确认身份，再执行发布。你不用自己敲发布命令。</div>
+</div>
+
+<div class="card">
+  <h2>备选：换网络后走纯网页</h2>
+  <p>如果上面的命令行注册失败，最省事的办法是<b>手机开热点</b>让电脑换一个出口 IP，再打开下面两个页面。换出口 IP 通常就过人机验证了。</p>
+  <a class="btn" href="https://www.npmjs.com/signup" target="_blank" rel="noopener">注册账号</a>
+  <a class="btn ghost" href="https://www.npmjs.com/settings/tokens" target="_blank" rel="noopener">建 Automation 令牌</a>
+  <p style="margin-top:10px">拿到令牌后仍需把令牌写进本机，命令见下面第 4 步。这一步同样只是写 <code>~/.npmrc</code>。</p>
+</div>
+
+<div class="card">
+  <h2>网页路径的完整步骤（仅在网页能打开时使用）</h2>
   <p>全程在浏览器里点，不需要背命令。建令牌而不是用密码，是为了避开两步验证，发布时不会卡住。</p>
 
   <div class="step">
